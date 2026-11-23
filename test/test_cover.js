@@ -18,6 +18,7 @@ for i in range(d.page_count):
     bs=[b for b in d[i].get_text('blocks')]
     r['ends'].append(round(max(b[3] for b in bs),1))
 r['cover']=d[0].get_text()
+r['cover_images']=len(d[0].get_images())
 print(json.dumps(r))
 "`).toString();
   const r = JSON.parse(out);
@@ -44,15 +45,28 @@ print(json.dumps(r))
                    'Website Performance','Social Media','For financial professional use only'])
     check('contains "'+t+'"', r.cover.includes(t));
 
-  console.log('\nD. the background is scaled by height only, so nothing is squeezed');
-  // The document moved to assets/report-doc.js so the proxy can build the same
-  // report for a run nobody is watching. These assertions are about the
-  // document's own source, so they follow it.
+  console.log('\nD. the cover is paper, not artwork');
+  // It was a full-bleed purple gradient with white type. The review asked for
+  // white with purple headlines and grey text, so the page-1 image is gone --
+  // and with it 214KB of every PDF, since that JPEG was most of the file.
   const src = fs.readFileSync(path.join(__dirname,'..','assets','report-doc.js'),'utf8');
-  check('no forced width+height on the cover image',
-        !/image: 'cover', width: PAGE_W, height: 792/.test(src));
-  check('width derives from the real aspect ratio', /COVER_ASPECT = 1920 \/ 1080/.test(src));
-  check('and is offset rather than stretched', /absolutePosition: \{ x: COVER_X/.test(src));
+  check('no image is drawn on page 1', r.cover_images === 0, String(r.cover_images));
+  check('the page-1 branch that drew it is gone',
+        !/background: page => page === 1/.test(src));
+  check('and the brand strip runs along the foot of every page, page 1 included',
+        /background: \(\) => \(\{ canvas/.test(src));
+  // Kept, unreferenced, so the decision is reversible by someone who did not
+  // make it. If these ever go, this check should go with them.
+  check('the artwork and its geometry are still in the file, ready to restore',
+        /COVER_ASPECT = 1920 \/ 1080/.test(src) && /images: \{ cover: assets.coverBg \}/.test(src));
+
+  console.log('\nE. and it is coloured for paper');
+  check('the title is purple, not white',
+        /text: 'Digital Audit', font: 'Display', fontSize: 38, color: RC.purple/.test(src));
+  check('the logo is the purple mark', /svg: logoPurple/.test(src));
+  check('no white type is left on the cover',
+        !/color: RC.white/.test(src.slice(src.indexOf('function cover('),
+                                          src.indexOf('const TOP_N'))));
 
   console.log('\nE. the roadmap CTA is complete on all three scorecard pages');
   // It renders as a gold rule, the copy, and the button. A build that showed
@@ -117,7 +131,13 @@ print(pymupdf.open('${bandPdf}').page_count)
                  .match(/const COVER_Y = \{([\s\S]*?)\};/);
   check('COVER_Y is declared in one place', !!srcY);
   const Y = {};
-  (srcY ? srcY[1] : '').replace(/(\w+)\s*:\s*(\d+)/g, (_, k, v) => { Y[k] = +v; });
+  // Comments stripped first. The block is more comment than code, and a note
+  // reading "split rather than spent: 20pt above the row" was parsed as a
+  // layout slot called `spent` -- the count below then failed, pointing at a
+  // sentence. A test that reads source has to read only the source.
+  (srcY ? srcY[1] : '')
+    .replace(/\/\/[^\n]*/g, '')
+    .replace(/(\w+)\s*:\s*(\d+)/g, (_, k, v) => { Y[k] = +v; });
   // 11 since grade mode gained its own channels slot. The count is pinned so a
   // block added to the layout without a mark here cannot go unchecked.
   check('it names every block', Object.keys(Y).length === 11, Object.keys(Y).join(','));

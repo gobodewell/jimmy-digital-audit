@@ -144,10 +144,12 @@ const check = (l, c, d) => {
   r = await build(23, 'grade');
   const cover = r.json.slice(0, r.json.indexOf('Do these'));
   const rest  = r.json.slice(r.json.indexOf('Do these'));
-  check('the cover badges are white, so they read on a purple field',
-        new RegExp('"r":3,"color":"' + RD.RC.white + '"').test(cover));
-  check('with the letter in purple',
-        new RegExp('"color":"' + RD.RC.purple + '"').test(cover));
+  // Purple box, white letter -- the same way round as the scorecards, now the
+  // cover is white. It was inverted while the cover was artwork.
+  check('the cover badges are purple, now the field behind them is white',
+        new RegExp('"r":3,"color":"' + RD.RC.purple + '"').test(cover));
+  check('with the letter in white',
+        new RegExp('"color":"' + RD.RC.white + '"').test(cover));
   check('all four of them — the overall and the three channels',
         (cover.match(/"r":3/g) || []).length === 4,
         String((cover.match(/"r":3/g) || []).length));

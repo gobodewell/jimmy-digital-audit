@@ -50,16 +50,16 @@ function ctaBar(link, heading, body, button, gap) {
       { width: 4, canvas: [{ type: 'rect', x: 0, y: 0, w: 4, h: ruleH, color: RC.gold }] },
       { width: '*', stack: [
           ...(heading ? [{ text: heading, font: 'Display', bold: true, fontSize: 13,
-                           color: '#1F2A33', margin: [12, 2, 0, 4], link }] : []),
+                           color: RC.ink80, margin: [12, 2, 0, 4], link }] : []),
           { text: body, font: 'Body', fontSize: bodySize,
-            color: heading ? RC.gray : '#1F2A33', lineHeight: 1.4,
+            color: heading ? RC.gray : RC.ink80, lineHeight: 1.4,
             // Nudged down so a two-line block sits level with the button
             // rather than riding above it.
             margin: [14, heading ? 0 : 7, 14, 0], link }
         ] },
       { width: 132, table: { widths: [132], body: [[{
             text: button, font: 'Body', bold: true, fontSize: 10.5,
-            color: '#1F2A33', alignment: 'center', margin: [0, 9, 0, 9], link
+            color: RC.ink80, alignment: 'center', margin: [0, 9, 0, 9], link
           }]] },
         layout: { hLineWidth: () => 0, vLineWidth: () => 0, fillColor: () => RC.gold },
         margin: [0, heading ? 6 : 4, 0, 0] }
@@ -83,6 +83,9 @@ const RC = {
   green:   '#407371',
   gold:    '#FFC864',
   blueLt:  '#94B1C7',
+  // The darkest copy in the report. It was #1F2A33 -- a near-black with a blue
+  // cast -- and the ask was for 80% black, which is a neutral 80% tint.
+  ink80:   '#333333',
   gray:    '#585B5E',
   grayMid: '#808285',
   g050:    '#F6F7F8',
@@ -293,13 +296,27 @@ const COVER_Y = {
   // not push the disclosure down -- it prints over it; and a fudge at the call
   // site makes this table a description of a layout the page does not have,
   // which the cover's own slot test caught immediately.
-  channelsGraded: 617,
+  // 630, not 617. Measured off a render: the stats block ends at 609.7 and the
+  // labels began at 617, a 7.3pt gap that read as one crowded block rather
+  // than two. The space comes out of the 34.4pt that sat unused between the
+  // channel bars and the disclosure, and it is split rather than spent: 20pt
+  // above the row and 21 below it. 637 was tried first and pushed the bars to
+  // within 14pt of the disclosure, which just moved the crowding downwards.
+  channelsGraded: 630,
   foot:     721    // disclosure
 };
 const COVER_LOGO_W = 168;
 const SUMMARY_W = CONTENT - 120;   // the box the summary wraps inside
 
-function cover(d, logoWhite) {
+// The cover, on white.
+//
+// It was a full-bleed purple gradient with white type. The review asked for
+// white with purple headlines and grey text, so every colour here is chosen
+// against paper rather than against that artwork, and the notes that justified
+// the old choices are gone with them -- gold lifted a figure off a purple
+// field and is nearly invisible on white, so the accent is the magenta the
+// rest of the report already uses for a bar that needs attention.
+function cover(d, logoPurple) {
   const s = d.scores;
   // Place a block at a hard y. Columns rather than a bare node so the width is
   // the one named here and not whatever pdfmake infers from the page.
@@ -308,65 +325,65 @@ function cover(d, logoWhite) {
     absolutePosition: { x: M, y }
   });
 
-  // `flag` lifts a figure out of the row: on a purple cover magenta is too
-  // close to the background to read, so the accent is the gold used for every
-  // other call to action in the report.
+  // `flag` lifts a figure out of the row. Gold did that on purple and cannot on
+  // white -- #FFC864 on paper is barely type at all -- so the flagged figures
+  // take the magenta this report already uses for a bar that needs attention.
   const stat = (big, small, flag) => ({
     stack: [
       { text: big, font: 'Display', bold: true, fontSize: 17,
-        color: flag ? RC.gold : RC.white, margin: [0, 0, 0, 1] },
-      { text: small, font: 'Body', fontSize: 8, color: flag ? '#F2DFA8' : '#D9CBE6' }
+        color: flag ? RC.magenta : RC.purple, margin: [0, 0, 0, 1] },
+      { text: small, font: 'Body', fontSize: 8, color: flag ? RC.magenta : RC.grayMid }
     ]
   });
   const chan = (name, score) => ({
     width: '*',
     stack: [
-      { text: name, font: 'Body', bold: true, fontSize: 8.5, color: RC.white, margin: [0, 0, 0, 4] },
+      { text: name, font: 'Body', bold: true, fontSize: 8.5, color: RC.ink80, margin: [0, 0, 0, 4] },
+      // Purple box, white letter -- the same way round as the scorecards now
+      // that the field behind it is white.
       ...(graded(d)
-        ? [{ columns: [gradeBadge(gradeFor(score), 33, { fill: RC.white, color: RC.purple })],
-             margin: [0, 0, 0, 7] }]
-        : [{ text: String(score), font: 'Display', bold: true, fontSize: 26, color: RC.white, margin: [0, 0, 0, 5] }]),
-      bar(score, 150, 3.2, RC.white, '#6B4A8C')   // no rgba in canvas
+        ? [{ columns: [gradeBadge(gradeFor(score), 33)], margin: [0, 0, 0, 7] }]
+        : [{ text: String(score), font: 'Display', bold: true, fontSize: 26, color: RC.purple, margin: [0, 0, 0, 5] }]),
+      bar(score, 150, 3.2, RC.magenta, RC.g200)
     ]
   });
 
   return [
-    { svg: logoWhite, width: COVER_LOGO_W,
+    { svg: logoPurple, width: COVER_LOGO_W,
       absolutePosition: { x: PAGE_W - M - COVER_LOGO_W, y: COVER_Y.logo } },
 
-    at(COVER_Y.title, { text: 'Digital Audit', font: 'Display', fontSize: 38, color: RC.white }),
+    at(COVER_Y.title, { text: 'Digital Audit', font: 'Display', fontSize: 38, color: RC.purple }),
 
     at(COVER_Y.meta, { text: [d.firm, '  ·  ', d.url, '  ·  Reviewed ', d.reviewed].join(''),
-                       font: 'Body', fontSize: 9.5, color: '#CBB8DC' }),
+                       font: 'Body', fontSize: 9.5, color: RC.grayMid }),
 
-    { table: { body: [[{ text: 'SUMMARY', font: 'Body', bold: true, fontSize: 7, color: RC.white,
+    { table: { body: [[{ text: 'SUMMARY', font: 'Body', bold: true, fontSize: 7, color: RC.purple,
         characterSpacing: 1.1, margin: [5, 3, 5, 3] }]] },
       layout: { hLineWidth: () => 0.7, vLineWidth: () => 0.7,
-                hLineColor: () => '#A88FC0', vLineColor: () => '#A88FC0' },
+                hLineColor: () => RC.purple, vLineColor: () => RC.purple },
       absolutePosition: { x: M, y: COVER_Y.chip } },
 
+    // The summary is the one long passage on the page, so it takes the body
+    // grey rather than the darkest ink: at 12.5pt over seven lines, 80% black
+    // reads as a wall.
     at(COVER_Y.summary, { text: fitSummary(d.summary), font: 'Display', fontSize: SUMMARY_SIZE,
-                          lineHeight: 1.5, color: '#F2EAF7' }, SUMMARY_W),
+                          lineHeight: 1.5, color: RC.gray }, SUMMARY_W),
 
     at(COVER_Y.scoreLbl, { text: graded(d) ? 'OVERALL DIGITAL GRADE'
                              : `OVERALL DIGITAL SCORE — ${s.overall} OF 100`, font: 'Body',
-                           bold: true, fontSize: 7.5, color: '#CBB8DC', characterSpacing: 1.1 }),
+                           bold: true, fontSize: 7.5, color: RC.grayMid, characterSpacing: 1.1 }),
 
-    at(COVER_Y.band, { text: s.band, font: 'Display', fontSize: 23, color: RC.white }),
+    at(COVER_Y.band, { text: s.band, font: 'Display', fontSize: 23, color: RC.purple }),
 
     { columns: [
-        // 25 -> 31pt, a quarter larger, and on a solid box. The cover art is a
-        // purple gradient, so RC.purple reads as a darker chip against it
-        // rather than disappearing into it.
-        // White on the cover, purple on the scorecards. A purple box on a purple
-        // field reads as a patch; inverted, it reads as a mark. Same helper,
-        // so the two can only ever differ in colour.
+        // 31pt, a quarter larger than the number it replaced, on a solid box.
+        // Purple on white, the same way round as every other badge in the
+        // report now that the cover is paper rather than artwork.
         { width: 110, stack: graded(d)
-            ? [{ columns: [gradeBadge(gradeFor(s.overall), 31,
-                                      { fill: RC.white, color: RC.purple })] }]
+            ? [{ columns: [gradeBadge(gradeFor(s.overall), 31)] }]
             : [
-                { canvas: [{ type: 'ellipse', x: 34, y: 34, r1: 33, r2: 33, lineColor: '#B9A3D0', lineWidth: 2.4 }] },
-                { text: String(s.overall), font: 'Display', bold: true, fontSize: 25, color: RC.white,
+                { canvas: [{ type: 'ellipse', x: 34, y: 34, r1: 33, r2: 33, lineColor: RC.g200, lineWidth: 2.4 }] },
+                { text: String(s.overall), font: 'Display', bold: true, fontSize: 25, color: RC.purple,
                   alignment: 'left', margin: [19, -45, 0, 0] }
               ] },
         { width: '*', columns: [
@@ -386,7 +403,7 @@ function cover(d, logoWhite) {
         y: graded(d) ? COVER_Y.channelsGraded : COVER_Y.channels } },
 
     at(COVER_Y.foot, { text: `${DISCLOSURE}  ·  Prepared by Cetera GrowthLine`,
-                       font: 'Body', fontSize: 7, color: '#B9A6CC' })
+                       font: 'Body', fontSize: 7, color: RC.grayMid })
   ];
 }
 
@@ -819,7 +836,7 @@ function priorities(d, logoPurple) {
                   : `Completing all ${NUM_WORD(n)} moves this firm from `,
                   { text: d.scores.band, bold: true }, ' into the ',
                   { text: d.projectedBand, bold: true }, ' band.' ])),
-            font: 'Body', fontSize: 9.5, color: '#1F2A33', lineHeight: 1.4, margin: [0, 3, 0, 0] }
+            font: 'Body', fontSize: 9.5, color: RC.ink80, lineHeight: 1.4, margin: [0, 3, 0, 0] }
         ], margin: [18, 12, 14, 12]
       }]] },
       layout: { hLineWidth: () => 0, vLineWidth: () => 0, fillColor: () => RC.blueLt },
@@ -859,7 +876,7 @@ function scorecard(sec, logoPurple, d) {
       chip(k.state, 12),
       { stack: [
           { text: k.q, font: 'Body', bold: k.state !== 'pass', fontSize: 8.2,
-            color: k.state === 'pass' ? RC.gray : '#1F2A33', lineHeight: 1.32 },
+            color: k.state === 'pass' ? RC.gray : RC.ink80, lineHeight: 1.32 },
           k.note ? { text: k.note, font: 'Body', fontSize: 6.8, color: RC.grayMid, margin: [0, 2, 0, 0] } : null
         ].filter(Boolean) },
       k.aeo ? { table: { body: [[{ text: 'AEO', font: 'Body', bold: true, fontSize: 5.6, color: '#2C4457',
@@ -928,7 +945,7 @@ function scorecard(sec, logoPurple, d) {
         { text: '100', font: 'Body', fontSize: 7, color: RC.grayMid, alignment: 'right' }
       ], margin: [0, 3, 0, 12] },
 
-    { text: sec.intro, font: 'Body', fontSize: 9.2, color: '#1F2A33', lineHeight: 1.45, margin: [0, 0, 60, 16] },
+    { text: sec.intro, font: 'Body', fontSize: 9.2, color: RC.ink80, lineHeight: 1.45, margin: [0, 0, 60, 16] },
     { columns: sec.tiles.map(tile), columnGap: 12, margin: [0, 0, 0, 18] },
     { columns: cols, columnGap: 24 },
 
@@ -971,7 +988,7 @@ function buildReportDoc(d, assets) {
     b[0] = Object.assign({}, b[0], { pageBreak: 'before' });
     return b;
   };
-  content.push(...cover(d, assets.logoWhite));
+  content.push(...cover(d, assets.logoPurple));
   content.push(...breakBefore(priorities(d, assets.logoPurple)));
   d.sections.forEach(sec => {
     content.push(...breakBefore(scorecard(sec, assets.logoPurple, d)));
@@ -995,9 +1012,9 @@ function buildReportDoc(d, assets) {
     // image. Nothing is distorted because nothing is being squeezed; the part
     // that does not fit is simply off the page, which is what the mark's
     // stretched arcs were doing to the design anyway.
-    background: page => page === 1
-      ? { image: 'cover', width: COVER_W, absolutePosition: { x: COVER_X, y: 0 } }
-      : { canvas: [{ type: 'rect', x: 0, y: 786, w: PAGE_W, h: 6, color: RC.purple }] },
+    // Page 1 is white now. The cover artwork that used to fill it is still in
+    // the asset bundle, unreferenced, so putting it back is one line.
+    background: () => ({ canvas: [{ type: 'rect', x: 0, y: 786, w: PAGE_W, h: 6, color: RC.purple }] }),
     footer: page => page === 1 ? null : ({
       columns: [
         { text: DISCLOSURE, font: 'Body', fontSize: 7, color: RC.grayMid },

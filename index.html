@@ -299,6 +299,11 @@ input.masked{-webkit-text-security:disc;text-security:disc}
             <div style="display:flex;gap:8px;align-items:center;margin-top:6px">
               <button class="btn bs" type="button" onclick="applyExtension()">Apply page reading</button>
               <span id="extMsg" style="font-size:11px;color:var(--text3)"></span>
+              <!-- Its own element, because extMsg is assigned with textContent
+                   and must stay that way: that string is built from the pasted
+                   reading, and switching it to innerHTML to fit a button in
+                   would put somebody else's JSON into the DOM as markup. -->
+              <span id="ext-rerun-slot"></span>
             </div>
           </div>
           <div class="fg"><label>Airtable record ID (optional — patches existing record)</label><input type="text" id="atRecordId" placeholder="rec..."/></div>
@@ -677,7 +682,7 @@ input.masked{-webkit-text-security:disc;text-security:disc}
         </div>
         <div id="appr-msg" style="font-size:12px;color:var(--text3);margin-top:10px;line-height:1.5"></div>
         <div class="btn-row" style="margin-top:12px">
-          <button class="btn btn-green" id="dlBtn" onclick="downloadReportPDF()" disabled>Download PDF</button>
+          <button class="btn btn-green" id="dlBtn" onclick="downloadReportPDF()" disabled>Finish and Download</button>
         </div>
         <!-- The outcome of the last download lives here, not in appr-msg.
              downloadReportPDF ends with renderApproval(), which rewrites
@@ -954,7 +959,7 @@ input.masked{-webkit-text-security:disc;text-security:disc}
 // different vintages. Both carry the same stamp and the app compares them,
 // because "did you upload both files?" is not something anyone should have
 // to remember -- and a half-upload looks exactly like a fix that did not work.
-const BUILD = '2026-10-30.3';
+const BUILD = '2026-11-20.1';
 const DEFAULT_PROXY = 'https://jimmy-digital-audit.onrender.com';
 let AD = {}; // audit data store
 
@@ -1704,11 +1709,24 @@ function applyExtension() {
     // kind of thing that should not be settled behind the reviewer's back.
     kept.length ? 'Left as YES — this reading saw no sign of them, but ' +
       'something else did: ' + kept.join('; ') : '',
+    // Only when it would buy something: text in hand, and checks the model
+    // left unanswered. Offering a re-read that cannot change an answer is just
+    // spending somebody's money to confirm what is already on screen.
+    (AD.pageText && MODEL_DECIDED.some(id => UNK.has(id)))
+      ? MODEL_DECIDED.filter(id => UNK.has(id)).length +
+        ' check(s) the model could not answer — it now has this page\'s text'
+      : '',
     changed && AD.coverSummaryStale
       ? 'The cover summary and the sign-off were cleared — the audit changed after they were made'
       : ''
   ].filter(Boolean).join('  ·  ') +
     '  ·  ' + d.host + ', ' + Math.round(d.bytes / 1024) + 'KB' + gbp;
+  // Fixed markup, no interpolation: nothing from the paste reaches it.
+  const slot = document.getElementById('ext-rerun-slot');
+  if (slot) slot.innerHTML = (AD.pageText && MODEL_DECIDED.some(id => UNK.has(id)))
+    ? '<button id="ext-rerun" onclick="rerunModelPasses()" class="step-retry" ' +
+      'style="margin-left:8px">Re-read with this text</button>'
+    : '';
   console.log('EXTENSION READING:', d);
 }
 
@@ -2636,6 +2654,82 @@ function renderPageWeight(d) {
 }
 
 // ── Claude streaming helper ───────────────────────────────────────────────────
+// The homepage as a real browser rendered it, handed to the model.
+//
+// The reader extension already captures this -- 12,000 characters of
+// body.innerText and the first 25 headings -- and AD.pageText has been written
+// since the day it was added and read by nothing. The comment above it says it
+// exists "for the passes that read rather than measure", which is exactly
+// right and exactly what was not happening: the model was left to web_fetch
+// the site itself, from infrastructure the WAFs in front of these firms
+// refuse, and answered null on 8 of 32 runs because it never saw the page.
+//
+// This is the one capture that is never blocked, because it happens in the
+// reviewer's own browser, on a page they are already looking at.
+//
+// Two things it is NOT. It is one page -- whichever the reviewer had open --
+// so it cannot settle what lives on an About or Services page, and the prompt
+// says so rather than inviting a confident "no" about a page nobody read. And
+// it is text, not markup: it carries what a visitor sees, not tags or scripts.
+// The checks the two model passes decide, and nothing else. Used to work out
+// whether a fresh reading would actually buy anything.
+const MODEL_DECIDED = ['c-nav','c-lnk','c-pho','c-hdl','c-cta','c-res','c-faq',
+                       'c-rcta','c-awd','c-ga','c-sm','c-meta'];
+
+// Re-run the two model passes, now that there is page text to give them.
+//
+// This is the half that makes pageEvidence() worth anything. The AI passes run
+// in Phase 2 of the automated run; the reader's text arrives later, when a
+// person pastes it. So at the moment the prompt is built AD.pageText is empty
+// and always was -- wiring the evidence in without this would have changed
+// precisely nothing, which is the sort of fix that looks done and is not.
+//
+// Offered rather than automatic. These are billed per call and take the better
+// part of a minute each, and a reviewer who pasted a reading to correct one
+// box should not silently be charged for two model passes.
+async function rerunModelPasses() {
+  const b = document.getElementById('ext-rerun');
+  if (b) { b.disabled = true; b.textContent = 'Re-reading…'; }
+  try {
+    const a = auditArgs();
+    await Promise.allSettled([runAIVisibility(a.name, a.url),
+                              runAIWebsite(a.name, a.url)]);
+    buildReport();
+    recalc();
+    const m = document.getElementById('extMsg');
+    if (m) m.textContent = 'Re-read with the page text. ' +
+      MODEL_DECIDED.filter(id => UNK.has(id)).length + ' of ' +
+      MODEL_DECIDED.length + ' still unanswered.';
+  } finally { if (b) { b.disabled = false; b.textContent = 'Re-read with this text'; } }
+}
+
+function pageEvidence() {
+  const text = (AD.pageText || '').trim();
+  if (!text) return '';
+  const heads = (AD.pageHeadings || []).filter(Boolean).slice(0, 25);
+  return `
+
+THE HOMEPAGE, AS A BROWSER RENDERED IT
+A reviewer captured this from the live site in their own browser, so it is
+first-hand evidence and it is not subject to whatever blocks a fetch. Prefer it
+over anything you infer, and quote from it when you answer.
+
+Use it in two ways:
+- If web_fetch fails or returns a block page, you can still answer from this
+  text for anything the HOMEPAGE settles on its own: the headlines, the
+  button and link labels, FAQs printed on the homepage, and nav labels that
+  name a Blog, Insights, Resources or News section.
+- It does NOT settle what lives on another page. If the thing you are judging
+  would normally sit on an About, Services or Contact page and this text does
+  not mention it, the answer is still null. Absence here is not a finding.
+${heads.length ? '\nHeadings, in page order:\n' + heads.map(h => '  - ' + h).join('\n') : ''}
+
+Rendered text (${text.length} characters, whitespace collapsed):
+"""
+${text}
+"""`;
+}
+
 async function claudeStream(prompt, panelId, statusId, textId) {
   const textEl = document.getElementById(textId);
   const statEl = document.getElementById(statusId);
@@ -2954,18 +3048,29 @@ Use web_fetch to read the real pages and web_search for off-site signals — do 
 4. web_fetch ${url} (and the contact/about pages) and look specifically for any Google Review link, button, or CTA - quote it if found.
 5. web_fetch ${url} and look for award badges, certifications, or industry recognition displayed - name the specific award if found.
 
+THREE ANSWERS, NOT TWO:
+- true  — you read it and the thing IS there
+- false — you read it and the thing is NOT there
+- null  — you could NOT read the page, or could not get far enough to tell
+Use null whenever a fetch failed, returned a block or challenge page, or gave
+you something that was plainly not the site. NEVER answer false because you
+could not look: "false" is reported to the client as something their firm is
+doing wrong, and "null" says nobody could check. Set "fetched": false if you
+could not load the site at all.
+
 Write a brief summary of your findings, then end with this EXACT block:
 
 ---JSON---
 {
-  "chatgpt": true or false,
-  "sitemap": true or false,
-  "meta": true or false,
-  "reviewCTA": true or false,
-  "awards": true or false,
+  "fetched": true or false,
+  "chatgpt": true or false or null,
+  "sitemap": true or false or null,
+  "meta": true or false or null,
+  "reviewCTA": true or false or null,
+  "awards": true or false or null,
   "summary": "2-3 sentence summary of key findings"
 }
----END---`;
+---END---` + pageEvidence();
 
   const result = await claudeStream(prompt, 'ai-vis-panel', 'ai-vis-status', 'ai-vis-text');
   if (result) {
@@ -3005,7 +3110,7 @@ async function runAIWebsite(name, url) {
 CRITICAL — read the real site, do not rely on search snippets or memory:
 - Use the web_fetch tool to load ${url} and READ THE ACTUAL HTML, including the navigation menu and footer.
 - Then follow the links you see in the nav/footer and web_fetch the key pages: About, Services, Contact, and especially any Blog / Insights / Resources / News page (a nav link like "Explore our blog", "Insights", or "Resources" counts as a blog/resources section even if it is just one click away).
-- Base every answer below ONLY on content you actually fetched from the site. Quote the specific nav labels, headlines, or buttons you saw as your evidence.
+- Base every answer below ONLY on content you actually fetched from the site, or on the rendered homepage text supplied at the end of this prompt if there is one. Quote the specific nav labels, headlines, or buttons you saw as your evidence.
 
 THREE ANSWERS, NOT TWO. This matters more than anything else here:
 - true  — you fetched the page and the thing IS there
@@ -3018,7 +3123,9 @@ could not look. "false" is a finding reported to the client as something their
 firm is doing wrong; "null" says nobody could check. Reporting a failure for a
 page you never saw is the one mistake this audit must not make.
 
-Set "fetched": false if you could not load the site at all, and null every item.
+Set "fetched": false if you could not load the site at all. Then null every
+item EXCEPT the ones the supplied homepage text can settle on its own — those
+you answer from the text, and say in the notes that you did.
 
 Write a brief summary of specific things you found on the site, then end with this EXACT block:
 
@@ -3081,7 +3188,7 @@ Definitions:
 - faqs: are there FAQs WITH answers?
 - reviewCTA: does site direct clients to leave Google reviews?
 - awards: are recently received industry awards displayed?
-- analytics: is Google Analytics or GTM installed?`;
+- analytics: is Google Analytics or GTM installed?` + pageEvidence();
 
   const result = await claudeStream(prompt, 'ai-web-panel', 'ai-web-status', 'ai-web-text');
   if (result) {
@@ -4548,7 +4655,10 @@ async function downloadReportPDF() {
     console.error('PDF error:', e);
     if (msg) { msg.style.color = 'var(--red)'; msg.textContent = 'Could not build the PDF: ' + e.message; }
   }
-  btn.textContent = 'Download PDF';
+  // Restored to the same words the markup starts with. The label is set in two
+  // places -- here and on the button itself -- so changing one leaves a button
+  // that renames itself the first time it is pressed.
+  btn.textContent = 'Finish and Download';
   renderApproval();
 }
 
@@ -5328,7 +5438,7 @@ function resetAudit() {
 
   AD = {};
   // renderApproval, not recalc: it calls recalc itself and also re-disables
-  // Download PDF and clears the approval line. Clearing used to leave both
+  // Finish and Download, and clears the approval line. Clearing used to leave both
   // claiming a signed-off audit that no longer existed.
   renderApproval();
   navCurrent();
