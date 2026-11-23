@@ -101,6 +101,21 @@ const check = (l, c, d) => {
         r.none.slice(0, 50));
   check('a button when some are not', /ext-rerun/.test(r.offered));
 
+  console.log('\nF2. the paste sits where the work actually happens');
+  // Setup is what you fill in before pressing Run, and the run is automatic
+  // from there. Pasting a reading is a manual step taken afterwards, against
+  // results already on screen. Under Client info it read as something required
+  // before starting, which is the one thing it is not.
+  r = await p.evaluate(() => {
+    const ta = document.getElementById('extPaste');
+    const card = ta.closest('.card');
+    return { pane: (ta.closest('.tp') || {}).id,
+             next: card.nextElementSibling &&
+                   card.nextElementSibling.querySelector('.ct').textContent.trim() };
+  });
+  check('it is on the Export tab, not Setup', r.pane === 'tp-export', r.pane);
+  check('and directly above the cover summary', r.next === 'Cover summary', r.next);
+
   console.log('\nG. the pasted reading never reaches the DOM as markup');
   // extMsg is assigned with textContent and the button lives in its own slot,
   // because that message is built from the pasted JSON.

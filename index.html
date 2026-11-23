@@ -292,20 +292,6 @@ input.masked{-webkit-text-security:disc;text-security:disc}
         </div>
         <div class="fr fr2">
           <div class="fg"><label>City, State (helps find the Google Business Profile)</label><input type="text" id="clientCity" placeholder="e.g. Houston, Texas"/></div>
-          <div class="fg" style="grid-column:1/-1">
-            <label>Page reading from the browser extension (optional — for sites that refuse the server)</label>
-            <textarea id="extPaste" rows="2" placeholder="Open the client site, click the GrowthLine Audit Reader, Copy for the audit, paste here"
-                      style="width:100%;font-family:'DM Mono',monospace;font-size:11px;padding:8px;border:1px solid var(--line);border-radius:6px"></textarea>
-            <div style="display:flex;gap:8px;align-items:center;margin-top:6px">
-              <button class="btn bs" type="button" onclick="applyExtension()">Apply page reading</button>
-              <span id="extMsg" style="font-size:11px;color:var(--text3)"></span>
-              <!-- Its own element, because extMsg is assigned with textContent
-                   and must stay that way: that string is built from the pasted
-                   reading, and switching it to innerHTML to fit a button in
-                   would put somebody else's JSON into the DOM as markup. -->
-              <span id="ext-rerun-slot"></span>
-            </div>
-          </div>
           <div class="fg"><label>Airtable record ID (optional — patches existing record)</label><input type="text" id="atRecordId" placeholder="rec..."/></div>
         </div>
       </div>
@@ -654,6 +640,32 @@ input.masked{-webkit-text-security:disc;text-security:disc}
            in the tool's own words, and that has to be visible or the sheet
            never gets finished. -->
       <div id="gtext-note" style="display:none;font-size:12px;color:#b45309;margin:-6px 0 14px"></div>
+      <!-- The page reading sits here, not on Setup.
+           Setup is what you fill in before pressing Run, and the run is
+           automatic from there. Pasting a reading is a manual step taken
+           afterwards, against results already on screen: you look at what the
+           audit could not reach, open the site, read it in your own browser
+           and paste. Under Client info it looked like something required
+           before starting, which is the one thing it is not. -->
+      <div class="card">
+        <div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>Page reading from the browser extension</div>
+        <div style="font-size:12px;color:var(--text2);line-height:1.55;margin-bottom:10px">
+          For sites that refuse the server. Open the client's site, click the GrowthLine Audit
+          Reader, <b>Copy for the audit</b>, and paste below. It reads the page your browser
+          already loaded, so it sees what a blocked fetch never will.
+        </div>
+        <textarea id="extPaste" rows="2" placeholder="Paste the reading here"
+                  style="width:100%;font-family:'DM Mono',monospace;font-size:11px;padding:8px;border:1px solid var(--line);border-radius:6px"></textarea>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap">
+          <button class="btn bs" type="button" onclick="applyExtension()">Apply page reading</button>
+          <span id="extMsg" style="font-size:11px;color:var(--text3)"></span>
+          <!-- Its own element, because extMsg is assigned with textContent and
+               must stay that way: that string is built from the pasted reading,
+               and switching it to innerHTML to fit a button in would put
+               somebody else's JSON into the DOM as markup. -->
+          <span id="ext-rerun-slot"></span>
+        </div>
+      </div>
       <div class="card">
         <div class="ct">Cover summary</div>
         <div id="cover-summary" style="font-size:13px;line-height:1.6;color:var(--text2);min-height:40px">Not written yet — click below once the audit is complete.</div>
@@ -959,7 +971,7 @@ input.masked{-webkit-text-security:disc;text-security:disc}
 // different vintages. Both carry the same stamp and the app compares them,
 // because "did you upload both files?" is not something anyone should have
 // to remember -- and a half-upload looks exactly like a fix that did not work.
-const BUILD = '2026-11-20.1';
+const BUILD = '2026-11-23.2';
 const DEFAULT_PROXY = 'https://jimmy-digital-audit.onrender.com';
 let AD = {}; // audit data store
 
@@ -1644,6 +1656,13 @@ function applyExtension() {
   if (d.gbpLinks) take('c-rcta', d.gbpLinks.length > 0, 'review call-to-action');
   if (d.hasFaq != null)       take('c-faq', d.hasFaq, 'FAQs' + (d.faqVia ? ' (' + d.faqVia + ')' : ''));
   if (d.hasResources != null) take('c-res', d.hasResources, 'blog or resources section');
+  // Counted, not judged. The approved copy for this check is "Keep the
+  // Navigation Simple and Under 6 Options", so the check has a number in it
+  // and never needed an opinion: the model answered it 15 times in 40 runs and
+  // left it blank the rest.
+  if (d.navCount != null)
+    take('c-nav', d.navCount <= 6,
+         d.navCount + ' top-level nav item' + (d.navCount === 1 ? '' : 's'));
   if (d.internalLinks != null) take('c-lnk', d.internalLinks > 3,
                                     d.internalLinks + ' internal links');
 
@@ -1779,6 +1798,20 @@ async function runAudit() {
   // Handles stay editable — correct any (e.g. a wrong Instagram username) and
   // click "Pull follower counts" to recheck.
   await runSocialFetch();
+
+  // Phase 4 - apply what the model answered.
+  //
+  // This was a button and nothing else. runAudit finished, said "Audit
+  // complete", and the ten checks the model decides stayed blank unless a
+  // person remembered to press "Build Report". In 18 of 31 recent runs the
+  // model answered and nothing applied it -- so whether a check was filled in
+  // depended on a click, which is most of what "inconsistent audits" turned
+  // out to mean.
+  //
+  // Safe to run unattended: every one of those answers goes through decideAI,
+  // which refuses to touch a check that was measured directly. The button
+  // stays, as a re-apply after a correction.
+  buildReport();
 
   btn.disabled = false;
   btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg> Run audit';
