@@ -1,15 +1,20 @@
 // Page 2 is a list of things the firm may actually go and do, so its wording
-// is the approved copy from the "Final Use" sheet of SA_Digital_Audit_Questions
-// and nothing else. Read from that sheet specifically: "In Production" carries
-// the older wording in a second column, and most of its rows differ. This
-// pins that the rendered PDF contains that text VERBATIM -- not paraphrased,
-// not shortened, not regenerated -- and that a check with no approved row is
+// is the approved copy from the spreadsheet and nothing else. This pins that
+// the rendered PDF contains that text VERBATIM -- not paraphrased, not
+// shortened, not regenerated -- and that a check with no approved row is
 // passed over rather than filled in with language the tool wrote itself.
+//
+// Read the "Last UpdatedApproved 62426" tab specifically. The workbook's second
+// tab is the pre-social-update draft and its rows differ. The older workbook,
+// SA_Digital_Audit_Questions.xlsx, is kept for history: it words 20 of the 40
+// questions differently ("GMB" where the app says "GBP") and carries nine fewer
+// rows, so it is no longer what approved copy is checked against.
 const path=require('path'), fs=require('fs'), cp=require('child_process');
 let failures=0;
 const check=(l,c,d)=>{console.log((c?'  PASS  ':'  FAIL  ')+l+(d?'   → '+d:'')); if(!c) failures++;};
 
-const SHEET = path.join(__dirname,'..','reference','SA_Digital_Audit_Questions.xlsx');
+const SHEET = path.join(__dirname,'..','reference','SA_Digital_Audit_Questions_6-24-26.xlsx');
+const TAB   = 'Last UpdatedApproved 62426';
 const src = fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 
 (async()=>{
@@ -20,9 +25,9 @@ const src = fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
   await page.goto('file://' + path.resolve(__dirname,'..','index.html'));
   const g = await page.evaluate(()=>({ gtext: GTEXT, draft: GTEXT_DRAFT, missing: GTEXT_MISSING,
     ids: CHECKS.map(c=>c.id), n: TOP_N, word: TOP_N_WORD }));
-  check('30 checks carry approved copy', Object.keys(g.gtext).length===30,
+  check('31 checks carry approved copy', Object.keys(g.gtext).length===31,
         String(Object.keys(g.gtext).length));
-  check('10 carry draft copy', Object.keys(g.draft).length===10, String(Object.keys(g.draft).length));
+  check('9 carry draft copy', Object.keys(g.draft).length===9, String(Object.keys(g.draft).length));
   check('nothing is left with neither', g.missing.length===0, String(g.missing.length));
   check('every check is accounted for',
         Object.keys(g.gtext).length + Object.keys(g.draft).length === g.ids.length,
@@ -43,21 +48,41 @@ const src = fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
   console.log('\nB. it matches the spreadsheet character for character');
   const sheet = JSON.parse(cp.execSync(`python3 -c "
 import openpyxl, json
-ws = openpyxl.load_workbook('${SHEET}')['Final Use']
+ws = openpyxl.load_workbook('${SHEET}')['${TAB}']
+# Rows with no body are scoring rows -- eight of them allocate points and carry
+# no copy at all. Keeping them would put eight entries under the key '' in the
+# lookup below and let an empty string match something.
 out = [{'q': str(r[3]).strip(), 'title': (str(r[5]).strip() if r[5] else ''),
         'text': (str(r[6]).strip() if r[6] else '')}
-       for r in ws.iter_rows(min_row=2, values_only=True) if r[3]]
+       for r in ws.iter_rows(min_row=2, values_only=True) if r[3] and r[6]]
 print(json.dumps(out, ensure_ascii=False))
 "`).toString());
+  // Verbatim, or a correction listed in GTEXT_CORRECTIONS with the proof
+  // comment that asked for it. The guard is worth more than any one
+  // correction, so a correction is not allowed to quietly weaken it: an entry
+  // that differs from the sheet and is NOT on that list still fails.
+  const DOC = require(path.join(__dirname,'..','assets','report-doc.js'));
+  const corr = DOC.GTEXT_CORRECTIONS || {};
   const byText = new Map(sheet.map(r => [r.text, r]));
-  let verbatim = 0, drift = [];
+  let verbatim = 0, drift = [], corrected = [];
   for (const [id, v] of Object.entries(g.gtext)) {
     const row = byText.get(v.text);
     if (row && row.title === v.title) verbatim++;
+    else if (row && corr[id] && corr[id].was === row.title) corrected.push(id);
     else drift.push(id);
   }
-  check('all 30 entries are verbatim rows from the sheet', drift.length===0, drift.join(','));
-  check('and the sheet really has that many usable rows', sheet.length>=30, String(sheet.length));
+  check('every entry is verbatim from the sheet or a listed correction',
+        drift.length===0, drift.join(','));
+  check('and each correction says which proof comment asked for it',
+        corrected.every(id => /proof|comment/i.test(corr[id].why || '')),
+        corrected.join(','));
+  // The sheet still carries the old spelling. Whoever owns it has to make the
+  // same change or the next transcription undoes this, and that is a fact
+  // worth printing on every run rather than leaving in a commit message.
+  if (corrected.length)
+    console.log('        note: ' + corrected.length + ' title(s) corrected against the ' +
+                'sheet — the sheet itself still needs updating: ' + corrected.join(', '));
+  check('and the sheet really has that many usable rows', sheet.length>=31, String(sheet.length));
 
   console.log('\nC. page 2 prints that copy and nothing invented');
   cp.execSync('node ' + path.join(__dirname,'render_cover.js'), { stdio:'pipe' });
@@ -94,7 +119,7 @@ print(json.dumps({'pages': d.page_count, 'p1': d[0].get_text(), 'p2': d[1].get_t
   // The count drove a slice in one place and the word in four strings. A
   // heading offering six things over a list of five is the kind of error
   // nobody catches until a client does.
-  check('heading says "'+g.word+'"', flat.includes(strip('Do these '+g.word+' things first')),
+  check('heading says "'+g.word+'"', flat.toLowerCase().includes(strip('Do these '+g.word+' things first').toLowerCase()),
         r.p2.split('\n')[0]);
   // Conditional, because the band is not always printed. This fixture scores
   // into the top grade and projects into it too, and grade mode prints no band
@@ -103,7 +128,7 @@ print(json.dumps({'pages': d.page_count, 'p1': d[0].get_text(), 'p2': d[1].get_t
   const hasBand = flat.includes(strip('Completing'));
   if (hasBand)
     check('projection band agrees with the heading count',
-          flat.includes(strip('Completing all '+g.word)));
+          flat.toLowerCase().includes(strip('Completing all '+g.word).toLowerCase()));
   else {
     // Read the grade off the cover rather than recomputing it: the only
     // acceptable reason for no band is that the firm is already at A.
@@ -117,17 +142,24 @@ print(json.dumps({'pages': d.page_count, 'p1': d[0].get_text(), 'p2': d[1].get_t
   console.log('\nE. the sheet always wins over a draft');
   const wins = await page.evaluate(()=>{
     // Simulate an approved row arriving for a check that currently has a draft.
-    const id='c-hli', before=gtextFor(id).title;
+    //
+    // Whichever check still has a draft, not a named one. This was pinned to
+    // c-hli until the 6/24/26 sheet gave c-hli approved copy -- at which point
+    // the test crashed on a null rather than reporting anything, because the
+    // id it probed was no longer in either place. The whole point of the
+    // fixture is a check that has a draft TODAY, so ask for one.
+    const id=Object.keys(GTEXT_DRAFT)[0], before=gtextFor(id).title;
     GTEXT[id]={title:'APPROVED TITLE', text:'Approved text from the sheet.'};
     const after=gtextFor(id);
     delete GTEXT[id];
-    return { before, afterTitle:after.title, afterText:after.text,
+    return { id, before, afterTitle:after.title, afterText:after.text,
              backToDraft: gtextFor(id).title };
   });
-  check('a draft is used while no row exists', wins.before===g.draft['c-hli'].title, wins.before);
+  check('a draft is used while no row exists', wins.before===g.draft[wins.id].title,
+        wins.id+': '+wins.before);
   check('an approved row supersedes it', wins.afterTitle==='APPROVED TITLE', wins.afterTitle);
   check('and its text too', wins.afterText==='Approved text from the sheet.');
-  check('removing the row falls back to the draft', wins.backToDraft===g.draft['c-hli'].title);
+  check('removing the row falls back to the draft', wins.backToDraft===g.draft[wins.id].title);
 
   console.log('\nF. a check with copy from neither source never reaches page 2');
   const labels = await page.evaluate(ids =>

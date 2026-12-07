@@ -124,7 +124,7 @@ const check = (l, c, d) => {
   check('no projection band is printed',
         !/Completing/.test(r.json));
   check('and the five recommendations still are',
-        /Do these|Do this one/.test(r.json));
+        /Do These|Do This One/.test(r.json));
   check('number mode keeps its band, because a number can still go up',
         /Completing/.test((await build(2, 'number')).json));
 
@@ -142,8 +142,8 @@ const check = (l, c, d) => {
 
   console.log('\nH. every letter sits on a filled box, inverted on the cover');
   r = await build(23, 'grade');
-  const cover = r.json.slice(0, r.json.indexOf('Do these'));
-  const rest  = r.json.slice(r.json.indexOf('Do these'));
+  const cover = r.json.slice(0, r.json.search(/Do These|No Priority Fixes/));
+  const rest  = r.json.slice(r.json.search(/Do These|No Priority Fixes/));
   // Purple box, white letter -- the same way round as the scorecards, now the
   // cover is white. It was inverted while the cover was artwork.
   check('the cover badges are purple, now the field behind them is white',

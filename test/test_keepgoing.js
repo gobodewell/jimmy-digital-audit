@@ -101,7 +101,7 @@ const check = (l, c, d) => {
              // the object, not of the JSON: columns[1] is an inlined SVG logo,
              // so the two keys are thousands of characters apart in the text.
              kgBreak: (doc.content.find(e => e && e.columns && e.columns[0] &&
-                         e.columns[0].text === 'What comes after the checklist') || {}).pageBreak };
+                         e.columns[0].text === 'What Comes After the Checklist') || {}).pageBreak };
   }, n);
 
   console.log('\nC. a firm that passed everything now ends on something to do');
@@ -109,9 +109,9 @@ const check = (l, c, d) => {
   check('it still scores 100', r.overall === 100, String(r.overall));
   check('with nothing failing', r.failedCount === 0, String(r.failedCount));
   check('page 2 still reports no priority fixes, honestly',
-        r.json.includes('No priority fixes'));
+        r.json.includes('No Priority Fixes'));
   check('and the report carries the next-steps page',
-        r.json.includes('What comes after the checklist'));
+        r.json.includes('What Comes After the Checklist'));
   RD.KEEP_GOING.forEach((k, i) => {
     check(`  item ${i + 1} is on it`, r.json.includes(JSON.stringify(k.title).slice(1, -1)),
           k.title.slice(0, 40));
@@ -128,7 +128,7 @@ const check = (l, c, d) => {
   console.log('\nE. it does not read as a page of failures');
   // Everything that marks a scorecard row as wrong: the state chips, the
   // "Not measured" legend, the per-item point values. None belongs here.
-  const kgBlock = r.json.slice(r.json.indexOf('What comes after the checklist'));
+  const kgBlock = r.json.slice(r.json.indexOf('What Comes After the Checklist'));
   check('no state chips on it', !/"Not measured"|Needs work/.test(kgBlock));
   check('no point values', !/\+\d+ pts/.test(kgBlock));
   check('it says in its first sentence that none of this is scored',
@@ -140,12 +140,12 @@ const check = (l, c, d) => {
 
   console.log('\nF. where it sits');
   check('page 2 is still the priorities page — nothing was displaced',
-        r.headings[0] === 'No priority fixes' ||
-        /^Do the/.test(r.headings[0]), JSON.stringify(r.headings));
+        r.headings[0] === 'No Priority Fixes' ||
+        /^Do The/.test(r.headings[0]), JSON.stringify(r.headings));
   check('and the scorecards still follow it',
         r.headings.indexOf('Company Visibility') === 1, JSON.stringify(r.headings));
   check('and the next-steps page is last',
-        r.headings[r.headings.length - 1] === 'What comes after the checklist',
+        r.headings[r.headings.length - 1] === 'What Comes After the Checklist',
         JSON.stringify(r.headings));
   check('it starts a page of its own rather than running on from a scorecard',
         r.kgBreak === 'before', JSON.stringify(r.kgBreak));
@@ -154,16 +154,16 @@ const check = (l, c, d) => {
   for (const n of [5, 8]) {
     const x = await build(n);
     check(`${n} failing checks → no next-steps page`,
-          !x.json.includes('What comes after the checklist') &&
-          x.json.includes('things first'),
+          !x.json.includes('What Comes After the Checklist') &&
+          x.json.includes('Things First'),
           x.actions + ' rows, ' + x.failedCount + ' failing');
   }
   console.log('\nH. and it appears as the checklist runs out');
   for (const n of [1, 4]) {
     const x = await build(n);
     check(`${n} failing → both the fixes AND the next steps`,
-          x.json.includes('What comes after the checklist') &&
-          /things first|thing first/.test(x.json),
+          x.json.includes('What Comes After the Checklist') &&
+          /Things First|Thing First/.test(x.json),
           x.actions + ' rows, ' + x.failedCount + ' failing');
   }
 

@@ -189,6 +189,22 @@ textarea{resize:vertical;min-height:60px}
 
 /* Badges */
 .badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500}
+/* The copy library table (Copy tab). The app is built from cards, not tables,
+   but 40 rows of wording to be read side by side is a table. */
+.cpw{max-height:60vh;overflow:auto;border:1px solid var(--border);border-radius:var(--r)}
+.cpt{width:100%;border-collapse:collapse;font-size:12px}
+.cpt th{text-align:left;font-weight:600;color:var(--text2);font-size:10px;text-transform:uppercase;letter-spacing:.04em;padding:9px 10px;border-bottom:1px solid var(--border2);position:sticky;top:0;background:var(--surface);z-index:1}
+.cpt td{padding:10px;border-bottom:1px solid var(--border);vertical-align:top;line-height:1.5;color:var(--text2)}
+.cpt tr:last-child td{border-bottom:none}
+.cpt tr:hover td{background:var(--surface2)}
+.cpt .cid{font-family:'DM Mono',monospace;font-size:10.5px;color:var(--text3);white-space:nowrap}
+.cpt .cti{font-weight:600;color:var(--text)}
+.cpsrc{display:inline-block;padding:1px 7px;border-radius:20px;font-size:10px;font-weight:600;white-space:nowrap}
+.cpsrc.sheet{background:var(--gbg);color:var(--green)}
+.cpsrc.draft{background:var(--abg);color:var(--amber)}
+.cpsrc.none{background:var(--rbg);color:var(--red)}
+.cpdrift{display:block;font-size:10.5px;color:var(--text3);margin-top:4px;font-style:italic}
+.cpover{color:var(--amber);font-weight:600}
 .bg{background:var(--gbg);color:var(--green)}
 .ba{background:var(--abg);color:var(--amber)}
 .br{background:var(--rbg);color:var(--red)}
@@ -278,6 +294,7 @@ input.masked{-webkit-text-security:disc;text-security:disc}
       <button class="tab" onclick="st('website')">Website</button>
       <button class="tab" onclick="st('social')">Social</button>
       <button class="tab" onclick="st('export')">Export</button>
+      <button class="tab" onclick="st('copy')">Copy</button>
     </div>
   </div>
   <div class="pb">
@@ -627,6 +644,42 @@ input.masked{-webkit-text-security:disc;text-security:disc}
     </div>
 
     <!-- EXPORT TAB -->
+    <!-- The approved copy library.
+         Page 2 of every report is wording approved in SA_Digital_Audit_Questions,
+         and until now the only way to read it was to open the workbook. This is
+         the same copy, per check, searchable and exportable, with the two things
+         the workbook knows and the report does not: which row it came from and
+         whether it fits its character limit. -->
+    <div class="tp" id="tp-copy">
+      <div class="card">
+        <div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>Approved recommendation copy</div>
+        <div id="copy-note" style="font-size:12px;color:var(--text2);line-height:1.55;margin-bottom:12px">Loading&hellip;</div>
+        <div id="copy-views" style="display:flex;gap:6px;margin-bottom:10px">
+          <button class="btn btn-primary" type="button" data-view="sheet"
+                  onclick="setCopyView('sheet')">Spreadsheet</button>
+          <button class="btn btn-ghost" type="button" data-view="checks"
+                  onclick="setCopyView('checks')">By audit check</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+          <input type="text" id="copy-find" placeholder="Filter by check, question or wording"
+                 oninput="renderCopy()" autocomplete="off"
+                 style="flex:1;min-width:220px;font-size:12px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--rs)"/>
+          <label style="font-size:12px;color:var(--text2);display:inline-flex;align-items:center;gap:6px;white-space:nowrap">
+            <input type="checkbox" id="copy-gaps" onchange="renderCopy()"/> Rows with no copy
+          </label>
+          <button class="btn btn-ghost" type="button" onclick="exportCopyCsv()">Export CSV</button>
+          <button class="btn btn-ghost" type="button" onclick="loadCopy(true)">Reload</button>
+          <button class="btn btn-ghost" type="button" onclick="syncCopy(this)">Sync from sheet</button>
+        </div>
+        <div class="cpw">
+          <table class="cpt">
+            <thead id="copy-head"></thead>
+            <tbody id="copy-body"></tbody>
+          </table>
+        </div>
+        <div id="copy-foot" style="font-size:11.5px;color:var(--text3);margin-top:10px;line-height:1.6"></div>
+      </div>
+    </div>
     <div class="tp" id="tp-export">
       <div class="sr">
         <div class="sc"><div class="sc-ch">Overall</div><div class="sc-g" id="sg-o">—</div><div class="sc-b" id="sb-o"></div><div class="sc-r" id="sr-o"></div><div class="sc-r" id="sd-o" style="font-weight:600"></div></div>
@@ -971,7 +1024,7 @@ input.masked{-webkit-text-security:disc;text-security:disc}
 // different vintages. Both carry the same stamp and the app compares them,
 // because "did you upload both files?" is not something anyone should have
 // to remember -- and a half-upload looks exactly like a fix that did not work.
-const BUILD = '2026-11-23.2';
+const BUILD = '2026-12-07.2';
 const DEFAULT_PROXY = 'https://jimmy-digital-audit.onrender.com';
 let AD = {}; // audit data store
 
@@ -1206,10 +1259,11 @@ function navCurrent() {
 }
 
 function st(n) {
-  const order = ['setup','aireview','visibility','website','social','export'];
+  const order = ['setup','aireview','visibility','website','social','export','copy'];
   document.querySelectorAll('.tab').forEach((b,i) => b.classList.toggle('active', order[i]===n));
   document.querySelectorAll('.tp').forEach(p => p.classList.toggle('active', p.id==='tp-'+n));
   if (n==='export') buildOut();
+  if (n==='copy') loadCopy();
 }
 
 // ── Settings ──────────────────────────────────────────────────────────────────
@@ -1663,6 +1717,13 @@ function applyExtension() {
   if (d.navCount != null)
     take('c-nav', d.navCount <= 6,
          d.navCount + ' top-level nav item' + (d.navCount === 1 ? '' : 's'));
+  // Decided here only when the extension could classify it. 'unknown' is left
+  // alone deliberately -- the model still answers those, and a pattern that
+  // guessed at the ambiguous half would be worse than the hedging it replaced.
+  if (d.headlineKind === 'benefit' || d.headlineKind === 'label' || d.headlineKind === 'cta')
+    take('c-hdl', d.headlineKind === 'benefit',
+         'main headline "' + String(d.heroHeadline || '').slice(0, 60) + '" — ' +
+         (d.headlineWhy || d.headlineKind));
   if (d.internalLinks != null) take('c-lnk', d.internalLinks > 3,
                                     d.internalLinks + ' internal links');
 
@@ -5635,6 +5696,275 @@ function renderApply(list){
 }
 function aidApply(id, val){ const e=document.getElementById(id); if(e){ e.checked=!!val; recalc(); } }
 function escHtml(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+// ── The approved copy library (the Copy tab) ──────────────────────────────────
+//
+// Two views of the same workbook, because they are genuinely different things
+// and conflating them lost data once already:
+//
+//   Spreadsheet — SA_Digital_Audit_Questions row for row, column for column.
+//                 All 40 rows, including the four that drive no audit check.
+//   By check    — the app's 40 CHECKS with the copy each one prints. A
+//                 projection: it cannot hold a sheet row that maps to no check
+//                 (row 13 carries approved copy nothing prints), nor the weight
+//                 and differential columns, which belong to the sheet alone.
+//
+// The audit question shown in the By check view is the APP's wording. The sheet
+// words 20 of the 40 differently and the drift is printed underneath, because
+// that is how "GMB" survived in the sheet for months after the app moved to
+// "GBP" -- nobody was ever shown the two side by side.
+let COPY_ROWS = null, SHEET_ROWS = null, COPY_FROM = '', COPY_VIEW = 'sheet';
+
+const cpSq = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+const cpNum = v => (v === null || v === undefined || v === '') ? null : Number(v);
+
+// The copy compiled into this build, for when the proxy cannot be reached.
+// test_copygen holds GTEXT and the tables to the same spreadsheet, so this is
+// the same wording -- it just cannot know the sheet's rows, weights or limits.
+function copyFromPage() {
+  return CHECKS.map((c, i) => {
+    const g = (window.GTEXT || {})[c.id] || null;
+    const d = (window.GTEXT_DRAFT || {})[c.id] || null;
+    const v = g || d;
+    return { check_id: c.id, sort_order: i + 1, question: c.q,
+             action_title: v ? cpSq(v.title) : '', action_items: v ? cpSq(v.text) : '',
+             copy_source: g ? 'sheet' : (d ? 'draft' : 'none'), app_points: c.pts,
+             sheet_row: null, sheet_question: null, character_limit: null,
+             body_length: v ? cpSq(v.text).length : null, sheet_allocated_points: null };
+  });
+}
+
+function setCopyView(v) {
+  COPY_VIEW = v;
+  document.querySelectorAll('#copy-views .btn').forEach(b =>
+    b.classList.toggle('btn-primary', b.dataset.view === v));
+  document.querySelectorAll('#copy-views .btn').forEach(b =>
+    b.classList.toggle('btn-ghost', b.dataset.view !== v));
+  loadCopy();
+}
+
+async function loadCopy(force) {
+  const body = document.getElementById('copy-body');
+  const note = document.getElementById('copy-note');
+  if (!body) return;
+  const have = COPY_VIEW === 'sheet' ? SHEET_ROWS : COPY_ROWS;
+  if (have && !force) return renderCopy();
+  body.innerHTML = '<tr><td colspan="8" style="color:var(--text2)">Loading&hellip;</td></tr>';
+
+  if (COPY_VIEW === 'sheet') {
+    try {
+      const r = await pf('/sheet', { timeout: 45000 });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+      if (!(j.rows || []).length) throw new Error('the sheet table is empty — press Sync from sheet');
+      SHEET_ROWS = j.rows;
+      COPY_FROM = (j.source && j.source.tab)
+        ? j.source.tab + ' · ' + String(j.source.file || '').split('/').pop() : 'the sheet table';
+      note.innerHTML = 'The spreadsheet, row for row: <b>' + escHtml(COPY_FROM) + '</b>, ' +
+        SHEET_ROWS.length + ' rows. Scoring is not taken from it.';
+    } catch (e) {
+      // There is no in-page copy of the sheet to fall back to -- only the
+      // compiled copy, which is the other view. Say so and switch, rather than
+      // leave an empty table that looks like an empty spreadsheet.
+      note.innerHTML = '<span style="color:var(--amber)">Could not reach the sheet table (' +
+        escHtml(e.message) + ').</span> Showing the copy compiled into this build instead. ' +
+        'The spreadsheet view needs the proxy; the copy below does not.';
+      COPY_VIEW = 'checks';
+      document.querySelectorAll('#copy-views .btn').forEach(b => {
+        b.classList.toggle('btn-primary', b.dataset.view === 'checks');
+        b.classList.toggle('btn-ghost', b.dataset.view !== 'checks');
+      });
+      COPY_ROWS = COPY_ROWS || copyFromPage();
+      return renderCopy();
+    }
+    return renderCopy();
+  }
+
+  try {
+    const r = await pf('/copy', { timeout: 45000 });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    if (!(j.checks || []).length) throw new Error('the copy table is empty — press Sync from sheet');
+    COPY_ROWS = j.checks;
+    COPY_FROM = (j.source && j.source.tab)
+      ? j.source.tab + ' · ' + String(j.source.file || '').split('/').pop() : 'the copy table';
+    note.innerHTML = 'Approved Action Titles and Action Items for all ' + COPY_ROWS.length +
+      ' checks, from <b>' + escHtml(COPY_FROM) + '</b>. ' +
+      'The audit question is the app&rsquo;s own wording, which is what a client is graded on.';
+  } catch (e) {
+    COPY_ROWS = copyFromPage();
+    COPY_FROM = 'this build';
+    note.innerHTML = '<span style="color:var(--amber)">Could not reach the copy table (' +
+      escHtml(e.message) + ').</span> Showing the copy compiled into this build instead: ' +
+      'the same wording, without the sheet&rsquo;s row numbers or character limits.';
+  }
+  renderCopy();
+}
+
+function copyVisible() {
+  const q = cpSq((document.getElementById('copy-find') || {}).value || '').toLowerCase();
+  const gapsOnly = !!(document.getElementById('copy-gaps') || {}).checked;
+  const sheet = COPY_VIEW === 'sheet';
+  const rows = (sheet ? SHEET_ROWS : COPY_ROWS) || [];
+  return rows.filter(r => {
+    // In the sheet view "needs approved copy" means a row with no Action
+    // Items -- the eight scoring rows. In the check view it means a check
+    // still printing in-house draft text.
+    if (gapsOnly && (sheet ? !!r.action_items : r.copy_source === 'sheet')) return false;
+    if (!q) return true;
+    return [r.check_id, r.question, r.action_title, r.action_items, r.sheet_question,
+            r.category, r.section, r.sheet_row]
+      .some(v => String(v == null ? '' : v).toLowerCase().includes(q));
+  });
+}
+
+const CP_HEAD = {
+  sheet: '<th style="width:48px">Row</th><th style="width:13%">Category</th>' +
+         '<th style="width:20%">Question</th><th style="width:18%">Action Title</th>' +
+         '<th>Action Items</th><th style="width:52px">Pts</th>' +
+         '<th style="width:72px">Chars</th><th style="width:78px">Check</th>',
+  checks: '<th style="width:90px">Check</th><th style="width:22%">Audit question</th>' +
+          '<th style="width:20%">Action title</th><th>Action items</th>' +
+          '<th style="width:64px">Source</th><th style="width:70px">Chars</th>'
+};
+
+function cpChars(len, lim) {
+  if (lim == null) return String(len == null ? '' : len);
+  return '<span class="' + (len > lim ? 'cpover' : '') + '">' + len + ' / ' + lim + '</span>';
+}
+
+function renderCopy() {
+  const body = document.getElementById('copy-body');
+  const head = document.getElementById('copy-head');
+  const foot = document.getElementById('copy-foot');
+  if (!body) return;
+  const sheet = COPY_VIEW === 'sheet';
+  if (!(sheet ? SHEET_ROWS : COPY_ROWS)) return;
+  head.innerHTML = '<tr>' + CP_HEAD[COPY_VIEW] + '</tr>';
+  const rows = copyVisible();
+  const span = sheet ? 8 : 6;
+
+  if (!rows.length) {
+    body.innerHTML = '<tr><td colspan="' + span + '" style="color:var(--text2)">Nothing matches that filter.</td></tr>';
+  } else if (sheet) {
+    body.innerHTML = rows.map(r => {
+      const cat = [r.category, r.section].filter(Boolean).map(x => escHtml(cpSq(x))).join(' · ');
+      return '<tr>' +
+        '<td><span class="cid">' + r.sheet_row + '</span></td>' +
+        '<td>' + (cat || '<i>—</i>') +
+          (r.aeo_relevant ? '<span class="cpdrift">' + escHtml(r.aeo_relevant) + '</span>' : '') +
+          (r.weight ? '<span class="cpdrift">weight ' + escHtml(r.weight) + '</span>' : '') + '</td>' +
+        '<td>' + escHtml(cpSq(r.question)) + '</td>' +
+        '<td class="cti">' + (r.action_title ? escHtml(cpSq(r.action_title)) : '<i>—</i>') + '</td>' +
+        '<td>' + (r.action_items ? escHtml(cpSq(r.action_items))
+                 : '<i style="color:var(--text3)">scoring row, no copy</i>') + '</td>' +
+        '<td>' + (r.allocated_points == null ? '' : r.allocated_points) + '</td>' +
+        '<td>' + cpChars(cpNum(r.body_length), cpNum(r.character_limit)) + '</td>' +
+        '<td><span class="cid">' + (r.check_id ? escHtml(r.check_id)
+             : '<span class="cpsrc none">none</span>') + '</span></td></tr>';
+    }).join('');
+  } else {
+    body.innerHTML = rows.map(r => {
+      const drift = r.sheet_question && cpSq(r.sheet_question) !== cpSq(r.question)
+        ? '<span class="cpdrift">sheet asks: ' + escHtml(cpSq(r.sheet_question)) + '</span>' : '';
+      return '<tr>' +
+        '<td><span class="cid">' + escHtml(r.check_id) + '</span>' +
+          (r.sheet_row ? '<span class="cpdrift">row ' + r.sheet_row + '</span>' : '') + '</td>' +
+        '<td>' + escHtml(cpSq(r.question)) + drift + '</td>' +
+        '<td class="cti">' + (r.action_title ? escHtml(cpSq(r.action_title)) : '<i>none</i>') + '</td>' +
+        '<td>' + (r.action_items ? escHtml(cpSq(r.action_items)) : '<i>none</i>') + '</td>' +
+        '<td><span class="cpsrc ' + escHtml(r.copy_source) + '">' + escHtml(r.copy_source) + '</span></td>' +
+        '<td>' + cpChars(cpNum(r.body_length) == null ? cpSq(r.action_items).length : cpNum(r.body_length),
+                         cpNum(r.character_limit)) + '</td></tr>';
+    }).join('');
+  }
+
+  const all = (sheet ? SHEET_ROWS : COPY_ROWS).length;
+  let detail;
+  if (sheet) {
+    const withCopy = SHEET_ROWS.filter(r => r.action_items).length;
+    const unmapped = SHEET_ROWS.filter(r => !r.check_id).length;
+    const over = SHEET_ROWS.filter(r => cpNum(r.differential) != null && Number(r.differential) < 0).length;
+    detail = withCopy + ' rows carry copy, ' + (all - withCopy) + ' are scoring rows' +
+      (unmapped ? ' · ' + unmapped + ' drive no audit check' : '') +
+      (over ? ' · <span class="cpover">' + over + ' over the character limit</span>' : '');
+  } else {
+    const s2 = COPY_ROWS.filter(r => r.copy_source === 'sheet').length;
+    const drifted = COPY_ROWS.filter(r => r.sheet_question && cpSq(r.sheet_question) !== cpSq(r.question)).length;
+    detail = s2 + ' approved from the sheet, ' + (all - s2) + ' still on in-house draft copy' +
+      (drifted ? ' · ' + drifted + ' worded differently in the sheet' : '');
+  }
+  foot.innerHTML = 'Showing ' + rows.length + ' of ' + all + ' · ' + detail +
+    '<br>Scoring is not taken from the spreadsheet: it allocates the same 300 points ' +
+    'differently and adopting it would re-grade every past audit.';
+}
+
+// Exports whichever view is on screen, with that view's columns.
+function exportCopyCsv() {
+  const sheet = COPY_VIEW === 'sheet';
+  const rows = sheet ? SHEET_ROWS : COPY_ROWS;
+  if (!rows || !rows.length) { toast('Nothing to export yet'); return; }
+  const COLS = sheet ? [
+    ['sheet_row', 'Row'], ['category', 'Category'], ['section', 'Section'],
+    ['aeo_relevant', 'AEO Relevant'], ['question', 'Digital Audit Question'],
+    ['weight', 'weight'], ['action_title', 'Action Title'],
+    ['action_items', 'Final Action Items Text (In Use)'],
+    ['body_length', 'Length'], ['differential', 'Differential'],
+    ['character_limit', 'Character Limits'],
+    ['allocated_points', 'Allocated Points (reference only — not what the audit scores)'],
+    ['check_id', 'Audit check this row drives']
+  ] : [
+    ['check_id', 'Check'], ['question', 'Audit question (app)'],
+    ['action_title', 'Action Title'], ['action_items', 'Action Items'],
+    ['copy_source', 'Copy source'], ['sheet_row', 'Sheet row'],
+    ['sheet_question', 'Question as the sheet words it'],
+    ['sheet_category', 'Sheet category'], ['sheet_section', 'Sheet section'],
+    ['sheet_aeo', 'AEO relevant'], ['body_length', 'Body length'],
+    ['character_limit', 'Character limit'],
+    ['app_points', 'Points the audit scores'],
+    ['sheet_allocated_points', 'Points the sheet allocates (reference only)']
+  ];
+  // Squashed, like the table above it. Four cells carry a hard line break
+  // mid-sentence from the spreadsheet; the report strips them before printing,
+  // the table strips them before showing, and an export that kept them would
+  // not match the words anyone just read.
+  const TEXT = { question: 1, action_title: 1, action_items: 1, sheet_question: 1 };
+  const q = (v, key) => '"' + (TEXT[key] ? cpSq(v) : String(v == null ? '' : v))
+    .replace(/"/g, '""') + '"';
+  const lines = [COLS.map(c => q(c[1])).join(',')];
+  for (const r of rows) lines.push(COLS.map(c => q(r[c[0]], c[0])).join(','));
+  // BOM so Excel reads the curly quotes and en dashes as UTF-8.
+  const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const name = (sheet ? 'SA Digital Audit Questions ' : 'GrowthLine audit copy ') +
+               new Date().toISOString().slice(0, 10) + '.csv';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('Exported ' + rows.length + ' rows');
+}
+
+// Reload both tables from the files the generators produce. The proxy reads the
+// committed artefacts off its own disk; nothing is posted at it from here.
+async function syncCopy(btn) {
+  if (btn) { btn.disabled = true; btn.textContent = 'Syncing…'; }
+  try {
+    const r = await pf('/copy/sync', { method: 'POST', timeout: 60000 });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    toast('Synced ' + j.sheetRows + ' sheet rows and ' + j.synced + ' checks');
+    COPY_ROWS = null; SHEET_ROWS = null;
+    await loadCopy(true);
+  } catch (e) {
+    toast('Sync failed: ' + e.message);
+    const note = document.getElementById('copy-note');
+    if (note) note.innerHTML = '<span style="color:var(--red)">Sync failed: ' +
+      escHtml(e.message) + '</span>';
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Sync from sheet'; }
+  }
+}
 
 // Enter sends (Shift+Enter = newline). Markup is above this script, so the
 // element already exists.

@@ -1,0 +1,200 @@
+{
+  "source": "reference/SA_Digital_Audit_Questions_6-24-26.xlsx",
+  "tab": "Last UpdatedApproved 62426",
+  "why": "The app CHECKS are the authority for the question wording; this sheet supplies the Action Title and Action Items. The two sides word 20 of 40 questions differently, so the join cannot be computed -- it is recorded here by hand and the generator fails rather than guesses. A forced automatic 1:1 match paired \"schema markup\" with \"Linkedin\", which is why this file exists.",
+  "proof_corrections": "F9 and F36 in the sheet carry the Title Case from the Workfront proof of 1 Dec 2026 (comments 2 and 3), applied at the zip level so the workbook drawings and threaded comments survived.",
+  "map": {
+    "c-gbp-f": {
+      "sheet_question": "Is your Google Business Profile created to tell visitors about your business?",
+      "row": 2
+    },
+    "c-gbp-r": {
+      "sheet_question": "Do you have reviews from clients on your listing?",
+      "row": 3
+    },
+    "c-gbp-v": {
+      "sheet_question": "Have you verified your GBP listing?",
+      "row": 4
+    },
+    "c-gbp-l": {
+      "sheet_question": "Have you uploaded an image of your logo to your GBP profile?",
+      "row": 5
+    },
+    "c-meta": {
+      "sheet_question": "Is the site using meta descriptions for search?",
+      "row": 6
+    },
+    "c-idx": {
+      "sheet_question": "Is the site indexable by search engines?",
+      "row": 7
+    },
+    "c-ga": {
+      "sheet_question": "Does the site use Google Analytics?",
+      "row": 8
+    },
+    "c-cgpt": {
+      "sheet_question": "Is your firm name appearing in ChatGPT?",
+      "row": 9
+    },
+    "c-rcta": {
+      "sheet_question": "Does the website help clients leave Google reviews?",
+      "row": 10
+    },
+    "c-sm": {
+      "sheet_question": "Does the site have a sitemap?",
+      "row": 11
+    },
+    "c-awd": {
+      "sheet_question": "Does the site show recently received industry awards?",
+      "row": 12
+    },
+    "c-da5": {
+      "sheet_question": "Domain Authority above 5",
+      "row": 16
+    },
+    "c-sln": {
+      "sheet_question": "Are all active social profile links present on your website?",
+      "row": 18
+    },
+    "c-bhd": {
+      "sheet_question": "Do you have branded headers that are consistent with your website?",
+      "row": 19
+    },
+    "c-pst": {
+      "sheet_question": "Are you posting frequently on all active channels (at least 2-3 times per week)?",
+      "row": 20
+    },
+    "c-tag": {
+      "sheet_question": "Are you tagging other business' pages?",
+      "row": 21
+    },
+    "c-sum": {
+      "sheet_question": "Have you written a summary for your social profiles?",
+      "row": 22
+    },
+    "c-cni": {
+      "sheet_question": "Is your contact information complete?",
+      "row": 23
+    },
+    "c-lgp": {
+      "sheet_question": "Are you using your logo in your social profile pictures?",
+      "row": 24
+    },
+    "c-url": {
+      "sheet_question": "Is your profile using a custom branded URL with your company name?",
+      "row": 25
+    },
+    "c-hfb": {
+      "sheet_question": "Facebook",
+      "row": 26
+    },
+    "c-hyt": {
+      "sheet_question": "YouTube",
+      "row": 28
+    },
+    "c-hig": {
+      "sheet_question": "Instagram",
+      "row": 29
+    },
+    "c-hli": {
+      "sheet_question": "Do you have a LinkedIn profile set up for your business?",
+      "row": 30
+    },
+    "c-faq": {
+      "sheet_question": "Does your firm have FAQs on the website?",
+      "row": 32
+    },
+    "c-nav": {
+      "sheet_question": "Is the navigation simple and clean?",
+      "row": 33
+    },
+    "c-pho": {
+      "sheet_question": "Do you have high-quality photos that resonate with your ideal client audience?",
+      "row": 34
+    },
+    "c-img": {
+      "sheet_question": "Are all images sized under 500KB?",
+      "row": 35
+    },
+    "c-spd": {
+      "sheet_question": "Is the site loaded in under 3 seconds?",
+      "row": 36
+    },
+    "c-https": {
+      "sheet_question": "Is the site secure with HTTPS?",
+      "row": 37
+    },
+    "c-cta": {
+      "sheet_question": "Are you using descriptive and actionable CTAs instead of just \"Click Here\" or \"Learn More\"?",
+      "row": 38
+    },
+    "c-lnk": {
+      "sheet_question": "Does the homepage have content linked to other website pages?",
+      "row": 39
+    },
+    "c-hdl": {
+      "sheet_question": "Are you using benefit based headlines that convey what a person can gain, learn or how they benefit?",
+      "row": 40
+    },
+    "c-res": {
+      "sheet_question": "Is there a blog or resources section to the site that sets up your business as a thought leader?",
+      "row": 41
+    },
+    "c-mob": {
+      "sheet_question": "Is the site optimized for mobile?",
+      "row": 42
+    },
+    "c-szp": {
+      "sheet_question": "Is the total page load on the homepage under 3mb?",
+      "row": 43
+    }
+  },
+  "rows_with_no_check": [
+    {
+      "row": 13,
+      "question": "Pass the business listing review?",
+      "has_copy": true,
+      "note": "has approved copy but the app has no matching check"
+    },
+    {
+      "row": 14,
+      "question": "Total Keywords above 50",
+      "has_copy": false,
+      "note": "scoring row, carries no copy"
+    },
+    {
+      "row": 15,
+      "question": "Monthly Organic Traffic above 75",
+      "has_copy": false,
+      "note": "scoring row, carries no copy"
+    },
+    {
+      "row": 27,
+      "question": "Linkedin",
+      "has_copy": false,
+      "note": "scoring row, carries no copy"
+    }
+  ],
+  "checks_with_no_row": [
+    {
+      "check": "c-gbp-d",
+      "question": "Have you added a business description to your profile?",
+      "note": "no row in this sheet; still on draft copy"
+    },
+    {
+      "check": "c-gbp-p",
+      "question": "Are you posting photos of your team and office?",
+      "note": "no row in this sheet; still on draft copy"
+    },
+    {
+      "check": "c-aicite",
+      "question": "When AI is asked about your firm by name, does it quote your site?",
+      "note": "no row in this sheet; still on draft copy"
+    },
+    {
+      "check": "c-sch",
+      "question": "Does the site publish schema markup for your organization and services?",
+      "note": "no row in this sheet; still on draft copy"
+    }
+  ]
+}

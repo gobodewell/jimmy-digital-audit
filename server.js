@@ -6,7 +6,7 @@ const app  = express();
 // Bumped whenever a build is handed over. /health reports it so the app can
 // tell the user their page and their proxy are different vintages -- the
 // failure mode is a fix that silently is not there.
-const BUILD = '2026-11-23.2';
+const BUILD = '2026-12-05.1';
 // Building the report without a browser. See render.js: the scoring engine
 // stays in the page, this turns the page's report DATA into the same pages.
 const { renderReport, reportName, templateNames, templateInfo, checkReport, rendererStatus } = require('./render.js');
@@ -2504,7 +2504,10 @@ function sbHeaders(withBearer) {
 
 async function sbFetch(path, opts) {
   if (!SUPABASE_URL || !SUPABASE_KEY) {
-    const e = new Error('History is not configured on the proxy — set SUPABASE_URL and SUPABASE_SERVICE_KEY');
+    // Store-neutral: this helper is shared by audits, the queue, app_settings
+    // and the copy library, and naming History sent anyone debugging the
+    // other three to the wrong feature.
+    const e = new Error('The database is not configured on the proxy — set SUPABASE_URL and SUPABASE_SERVICE_KEY');
     e.unconfigured = true; throw e;
   }
   const o = opts || {};
@@ -4924,6 +4927,133 @@ app.post('/report/build', async (req, res) => {
 // hard-coding a list that drifts from the server's.
 app.get('/report/templates', (req, res) =>
   res.json({ templates: templateInfo(), sources: SOURCES, renderer: rendererStatus() }));
+
+// ── The approved copy library ───────────────────────────────────────────────
+//
+// One row per audit check, carrying the Action Title and Action Items approved
+// in SA_Digital_Audit_Questions. The Copy tab reads this; nothing in the audit
+// path does, because a report must not need a network round trip to have words
+// in it -- the same copy is compiled into assets/report-doc.js by
+// tools/sheet-to-gtext.js, and a test holds the two to the same spreadsheet.
+//
+// So this table is the readable, exportable, shareable view of that copy. If it
+// is empty or stale the reports are unaffected.
+app.get('/copy', async (req, res) => {
+  try {
+    const rows = await sbJson('/rest/v1/audit_copy?select=*&order=sort_order.asc');
+    res.json({
+      count: rows.length,
+      source: rows.length ? { file: rows[0].source_file, tab: rows[0].source_tab,
+                              updated: rows[0].updated_at } : null,
+      checks: rows
+    });
+  } catch (e) {
+    console.error('copy list error:', e.message);
+    res.status(e.unconfigured ? 501 : 502).json({ error: e.message });
+  }
+});
+
+// The spreadsheet itself, row for row.
+//
+// /copy answers with the app's 40 CHECKS and the copy attached to each, which
+// is a projection: four sheet rows drive no check and are not in it at all --
+// including row 13, which carries approved copy nothing prints -- and two
+// columns, weight and differential, belong to the sheet and to nothing in the
+// app. This is the sheet.
+app.get('/sheet', async (req, res) => {
+  try {
+    const rows = await sbJson('/rest/v1/audit_sheet?select=*&order=sheet_row.asc');
+    res.json({
+      count: rows.length,
+      source: rows.length ? { file: rows[0].source_file, tab: rows[0].tab,
+                              updated: rows[0].updated_at } : null,
+      rows
+    });
+  } catch (e) {
+    console.error('sheet list error:', e.message);
+    res.status(e.unconfigured ? 501 : 502).json({ error: e.message });
+  }
+});
+
+// Reload the table from the file the generators produce.
+//
+// Reads reference/audit-copy.json off disk rather than taking a body: the point
+// is that what lands in the database is the committed, reviewed artefact and
+// not whatever was posted at it. Updating copy is therefore: edit the sheet,
+// run the two generators, commit, deploy, POST here.
+app.post('/copy/sync', async (req, res) => {
+  const fs = require('fs'), path = require('path');
+  const file = path.join(__dirname, 'reference', 'audit-copy.json');
+  let doc;
+  try {
+    doc = JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch (e) {
+    // A deploy that does not carry reference/ is the likely cause, and saying
+    // so beats "ENOENT" on a host nobody can reach.
+    return res.status(500).json({
+      error: 'could not read reference/audit-copy.json on the proxy — ' + e.message,
+      hint: 'the file must be deployed with server.js; run tools/sheet-to-copy.js and redeploy' });
+  }
+  const checks = Array.isArray(doc.checks) ? doc.checks : [];
+  if (!checks.length) return res.status(500).json({ error: 'audit-copy.json carries no checks' });
+
+  // The sheet mirror is loaded in the same call. Two syncs that could be run
+  // separately is two tables that can disagree about which spreadsheet they
+  // came from, and the whole point of both is that the spreadsheet is one.
+  let sheetDoc = null;
+  try {
+    sheetDoc = JSON.parse(fs.readFileSync(path.join(__dirname, 'reference', 'audit-sheet.json'), 'utf8'));
+  } catch (e) {
+    return res.status(500).json({
+      error: 'could not read reference/audit-sheet.json on the proxy — ' + e.message,
+      hint: 'the file must be deployed with server.js; run tools/sheet-to-copy.js and redeploy' });
+  }
+  if (!Array.isArray(sheetDoc.rows) || !sheetDoc.rows.length)
+    return res.status(500).json({ error: 'audit-sheet.json carries no rows' });
+
+  const num = v => (v === null || v === undefined || v === '') ? null : Number(v);
+  const rows = checks.map((c, i) => ({
+    check_id: c.check_id, sort_order: i + 1,
+    question: c.question, action_title: c.action_title, action_items: c.action_items,
+    copy_source: c.copy_source, category: c.category, grp: c.group, aeo: !!c.aeo,
+    sheet_row: num(c.sheet_row), sheet_question: c.sheet_question,
+    sheet_category: c.sheet_category, sheet_section: c.sheet_section, sheet_aeo: c.sheet_aeo,
+    character_limit: num(c.character_limit), body_length: num(c.body_length),
+    // Reference only. Scoring lives in CHECKS; see the column comment.
+    sheet_allocated_points: num(c.sheet_allocated_points), app_points: num(c.app_points),
+    source_file: doc.generated_from, source_tab: doc.tab,
+    updated_at: new Date().toISOString()
+  }));
+  const sheetRows = sheetDoc.rows.map(r => ({
+    sheet_row: r.row, tab: sheetDoc.tab, source_file: sheetDoc.generated_from,
+    category: r.category, section: r.section, aeo_relevant: r.aeo_relevant,
+    question: r.question, weight: r.weight,
+    action_title: r.action_title || null, action_items: r.action_items || null,
+    body_length: num(r.body_length), differential: num(r.differential),
+    character_limit: num(r.character_limit), allocated_points: num(r.allocated_points),
+    check_id: r.check_id || null, updated_at: new Date().toISOString()
+  }));
+  try {
+    await sbJson('/rest/v1/audit_copy?on_conflict=check_id', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify(rows)
+    });
+    await sbJson('/rest/v1/audit_sheet?on_conflict=sheet_row', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify(sheetRows)
+    });
+    res.json({ ok: true, synced: rows.length, sheetRows: sheetRows.length,
+               from: { file: doc.generated_from, tab: doc.tab },
+               sheet: rows.filter(r => r.copy_source === 'sheet').length,
+               draft: rows.filter(r => r.copy_source === 'draft').length,
+               unmapped: sheetRows.filter(r => !r.check_id).length });
+  } catch (e) {
+    console.error('copy sync error:', e.message);
+    res.status(e.unconfigured ? 501 : 502).json({ error: e.message });
+  }
+});
 
 // ── The poll timer ──────────────────────────────────────────────────────────
 // unref'd: a pending timer must not be the reason the process will not exit,

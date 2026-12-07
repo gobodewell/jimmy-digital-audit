@@ -44,17 +44,17 @@ const check = (l, c, d) => {
 
   console.log('\nA. the page says how many fixes it is actually showing');
   for (const [n, head, cover] of [
-    [5, 'Do these five things first',  'available in five fixes'],
-    [3, 'Do these three things first', 'available in three fixes'],
-    [2, 'Do these two things first',   'available in two fixes'],
-    [1, 'Do this one thing first',     'available in one fix']
+    [5, 'Do These Five Things First',  'available in five fixes'],
+    [3, 'Do These Three Things First', 'available in three fixes'],
+    [2, 'Do These Two Things First',   'available in two fixes'],
+    [1, 'Do This One Thing First',     'available in one fix']
   ]) {
     const r = await build(n);
     check(`${n} failing → "${head}"`, r.json.includes(head) && r.actions === n,
           r.actions + ' rows');
     check(`   and the cover says "${cover}"`, r.json.includes(cover));
     check('   no other count is claimed',
-          !/Do these (five|four|three|two) things first[\s\S]*Do these/.test(r.json));
+          !/Do These (Five|Four|Three|Two) Things First[\s\S]*Do These/.test(r.json));
   }
 
   console.log('\nB. the projection band does not invent a move between bands');
@@ -71,7 +71,7 @@ const check = (l, c, d) => {
 
   console.log('\nC. one fix speaks in the singular throughout');
   r = await build(1);
-  check('heading', r.json.includes('Do this one thing first'));
+  check('heading', r.json.includes('Do This One Thing First'));
   check('band', r.json.includes('Completing this one'));
   check('cover', r.json.includes('available in one fix') &&
                  !r.json.includes('available in one fixes'));
@@ -81,9 +81,9 @@ const check = (l, c, d) => {
   check('the report built at all', !!r.json, 'it threw before this fix');
   check('no rows claimed', r.actions === 0 && r.failedCount === 0,
         r.actions + '/' + r.failedCount);
-  check('headed honestly', r.json.includes('No priority fixes'));
+  check('headed honestly', r.json.includes('No Priority Fixes'));
   check('and says what that means', r.json.includes('No measured check failed'));
-  check('no "Do these" heading', !/Do these|Do this one/.test(r.json));
+  check('no "Do These" heading', !/Do These|Do This One/.test(r.json));
   check('no projection band with nothing to project',
         !/Completing/.test(r.json));
   check('the cover does not promise fixes', r.json.includes('no fixes listed'));

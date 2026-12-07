@@ -419,18 +419,29 @@ const TOP_N = 5;
 const NUM_WORD = n => ['zero','one','two','three','four','five','six','seven','eight','nine','ten'][n] || String(n);
 const TOP_N_WORD = NUM_WORD(TOP_N);
 
-// Approved recommendation copy, transcribed verbatim from the "Final Use" sheet
-// of SA_Digital_Audit_Questions -- its "Current - Action Items" column. That
-// sheet is the decided version: the "In Production" sheet carries the older
-// wording alongside the newer in a second column, and 20 of its 31 rows differ
-// between the two.
+// Approved recommendation copy. GENERATED -- do not hand-edit:
+//
+//   node tools/sheet-to-copy.js     # the sheet  -> reference/audit-copy.json
+//   node tools/sheet-to-gtext.js    # that file  -> this block
+//
+// The source is the "Last UpdatedApproved 62426" tab of
+// SA_Digital_Audit_Questions_6-24-26.xlsx, column G ("Final Action Items Text
+// (In Use)"). A test checks this block against that tab character for
+// character, and a second checks the two generators are in sync, so a hand-edit
+// here or an edit to the sheet that was never regenerated both fail loudly.
+//
+// Only the COPY comes from the sheet. That workbook also re-allocates the same
+// 300 points very differently from CHECKS (31 of 36 disagree -- navigation 8
+// to 25, LinkedIn 20 to 5), which would re-grade every audit ever issued, so
+// the allocation is carried in reference/audit-copy.json for reference and
+// wired to nothing. Scoring lives in CHECKS.
 //
 // This is the language the client-facing page is allowed to use. It is not
 // paraphrased, shortened or regenerated -- a recommendation on page 2 is a
 // commitment the firm may act on, so the wording is theirs, not the tool's.
 //
-// 30 of the 40 checks have copy. The ten that do not are listed in
-// GTEXT_MISSING below; nothing invents copy to fill those gaps.
+// 31 of the 40 checks have copy here. Nine are covered by GTEXT_DRAFT below;
+// nothing invents copy to fill a gap in either.
 const GTEXT = {
   "c-gbp-f":  { title: "Google Business Profile is Vital to Being Found on Google",
                text: "Create and verify your Google Business Profile at no cost. A verified, regularly updated profile boosts credibility, improves search rankings, and strengthens AEO by helping AI tools reference your firm accurately. Add or claim your profile listing by following these steps and tips to optimize your profile." },
@@ -442,7 +453,7 @@ const GTEXT = {
                text: "Upload a clear logo to your Google Business Profile to build brand recognition. A consistent logo across your site, social media, and listings boosts credibility and increases the chances your business is referenced in search and AI results." },
   "c-idx":    { title: "Make Sure Your Website is Properly indexed by Google",
                text: "Permission to Index allows search engines to scan your site and rank it for prospects. All public-facing pages should be indexable so both search engines and AI tools can reference your content, strengthening AEO." },
-  "c-cgpt":   { title: "Does AI know your firm?",
+  "c-cgpt":   { title: "Does AI Know Your Firm?",
                text: "Add your firm name to ChatGPT by entering it as a search prompt (e.g., “Who is [Firm Name]?”). ChatGPT pulls from public sources like your website, news, and awards to shape its answers. Testing this helps you see how your brand appears in AI conversations, especially after a rebrand or new launch." },
   "c-sm":     { title: "Sitemap Indexed by Google",
                text: "A sitemap is a file that lists all of your website’s pages and tells search engines which ones are most important to show. It also helps AI tools better understand and reference your site, strengthening AEO. Building a sitemap is simple—there are many tools available, or you can speak with our team for support." },
@@ -451,10 +462,10 @@ const GTEXT = {
   "c-ga":     { title: "Use Google Analytics to Monitor Traffic",
                text: "Google Analytics tracks your website traffic and performance, helping you see which pages and content drive engagement. While it doesn’t directly impact rankings, these insights let you improve content and user experience—factors that support stronger SEO and AEO visibility." },
   "c-rcta":   { title: "Add a Google Review Call-to-Action",
-               text: "Add a call-to-action on your website that directs clients to your Google Business Profile. There is a Referral systems page in the MarketingCentral website channel you can add to your site.  Simply add it to a resources section to start encouraging reviews.  Be sure to follow Cetera’s compliance rules when including this information." },
+               text: "Add a call-to-action on your website that directs clients to your Google Business Profile and guides them on how to leave a review. Be sure to follow Cetera’s compliance rules when including this information. Client reviews not only improve visibility in search but also strengthen AEO by signaling credibility and trust to AI tools." },
   "c-awd":    { title: "Highlight Awards and Recognition",
                text: "Showcase industry awards, community recognition, or firm accolades on your website. Highlighting awards builds credibility with prospects and reinforces authority signals that help your firm surface in both search results and AI-generated answers." },
-  "c-spd":    { title: "A New Website Update May help",
+  "c-spd":    { title: "A New Website Update May Help",
                text: "Upgrading your website technology may reduce technical issues that cause your site to load slowly. Things like large images may also cause a site to load slowly." },
   "c-mob":    { title: "Mobile Optimize Your Website",
                text: "More and more each year people are accessing website on their mobile phones.  A mobile ready website ensures that people can interact with your brand on smaller mobile devices." },
@@ -476,22 +487,24 @@ const GTEXT = {
                text: "Your unique value proposition should be prominent to capture a prospect's attention immediately. Furthermore,\nsocial media has changed how people scroll through web pages. Now, longer pages are considered better.\nConsider adding a section on the homepage for every page of your site." },
   "c-hdl":    { title: "Write Benefit Based Headlines",
                text: "Writing good headlines is also an important part of helping your prosepcts engage with your brand.  Prospects are looking to solve a problem or find a solution and using benefit-based headlines convey what a person can gain, learn or benefit from by working with you." },
+  "c-hli":    { title: "Optimize Your LinkedIn Profile for AEO Visibility",
+               text: "LinkedIn is the #2 AI-cited domain across platforms. AI tools like ChatGPT and Perplexity pull directly from LinkedIn profiles to recommend advisors by name. If your profile is missing, incomplete, or lacks a keyword-rich headline and summary, you may not show up. Download the LinkedIn Profile Setup Checklist to get started." },
   "c-pst":    { title: "Post Frequently to Establish Yourself as a Thought Leader",
                text: "Post on social media 2–3 times per week to stay visible and relevant. Frequent, consistent posting not only helps you compete for space in client feeds but also signals credibility to search engines and AI tools. MarketingCentral offers automated campaigns and pre-scheduled content to make hitting this frequency easier." },
   "c-bhd":    { title: "Use Consistent Branding Across Your Digital Properties",
-               text: "Building branded headers that match your website helps your social media visitors know they are at the trusted source for your business and reinforces your brand." },
+               text: "Branded headers that match your website help visitors know they've found your trusted source. Consistent branding across LinkedIn and your website helps AI tools cross-reference and strengthens AEO." },
   "c-sum":    { title: "Update the Contact and Summary Content on Your Pages",
                text: "Write a keyword-rich summary for your social profiles that includes your company name, services, and unique value proposition. Tailor it to character limits and use headlines to showcase your strengths. Consistent, optimized profiles improve visibility and support AEO by helping AI tools recognize and reference your firm." },
   "c-cni":    { title: "Update Your Contact Information to Be Found",
-               text: "One of the ways a referral to your company will explore your offering is via their preferred social media platform. Keeping your contact information up to date can ensure a client or prospect can connect with your office." },
+               text: "Ensure your contact information matches across all social platforms. AI tools use location data to anchor you to a geography and surface you in local advisor searches, making complete contact info an AEO signal as well as a client convenience." },
   "c-url":    { title: "Change Your Social Media URL",
-               text: "Customize your social media profile URLs to include your company name (e.g., facebook.com/Name). Branded URLs make your profiles easier to find, strengthen credibility, and create consistency across platforms. This consistency helps AI tools and search engines clearly identify and reference your firm, supporting stronger AEO." },
+               text: "Customize your social media URLs to include your company name (e.g., linkedin.com/in/YourName). Branded URLs strengthen credibility and help AI tools clearly identify and reference your firm. See the LinkedIn AEO Guide for a full profile optimization checklist." },
   "c-lgp":    { title: "Match Your Profile to Your Brand",
                text: "Keep your social media profile pages updated with your logo or a headhsot if you are a single-advisor office." },
   "c-sln":    { title: "Link Your Social Channels from Your Website",
-               text: "Ensure your website includes links to your social media accounts and vice-versa to make it easy to connect with you across multiple channels." },
+               text: "Ensure your website includes links to your social media accounts and vice-versa to make it easy to connect with you across multiple channels. AI tools that find your name across multiple credible sources gain more confidence in your authority, strengthening AEO." },
   "c-tag":    { title: "Create Posts that Drive Traffic and Engagement",
-               text: "Tag centers of influence, community organizations, and relevant individuals in your social media posts to expand reach and spark engagement. Combine tags with relevant hashtags to boost discoverability, appear in more feeds, and strengthen both visibility and credibility." }
+               text: "Tag centers of influence, community organizations, and relevant individuals in your social media posts to expand reach and spark engagement. Combine tags with relevant hashtags to boost discoverability, appear in more feeds, and strengthen both visibility and credibility." },
 };
 
 // Copy written for this tool, NOT taken from SA_Digital_Audit_Questions.
@@ -510,8 +523,10 @@ const GTEXT = {
 // the same length, what to do stated lightly and why it matters stated
 // plainly, and no service, vendor, agency or tool recommended anywhere.
 const GTEXT_DRAFT = {
-  "c-hli":    { title: "Claim a LinkedIn Page for the Firm Itself",
-               text: "A firm page is separate from the personal profiles of your advisors, and it is where prospects and referral sources look to confirm a business is real and active. It also gives search engines and AI tools a single authoritative entity to associate with your firm rather than a scattering of individuals." },
+  // "c-hli" was here. The 6/24/26 sheet carries approved copy for it
+  // ("Optimize Your LinkedIn Profile for AEO Visibility"), so the in-house
+  // draft was retired rather than left to shadow it -- an id in both blocks
+  // makes gtextFor's precedence the only thing deciding what a client reads.
   "c-szp":    { title: "Reduce the Weight of Your Homepage",
                text: "A heavy homepage is slow to appear, and the delay is worst on phones and weaker connections, which is where a good share of first visits happen. Visitors leave pages that make them wait, and load time is one of the factors search engines weigh when deciding how to rank you." },
   "c-gbp-d":  { title: "Describe Your Business in Your Own Words",
@@ -530,6 +545,39 @@ const GTEXT_DRAFT = {
                text: "Photos of your team and office give a prospect something to picture before a first conversation, and listings with images hold attention longer than those without. They also signal an actively maintained profile, which helps how your listing performs in local results." },
   "c-hyt":    { title: "Give Your Video Content a Home",
                text: "A channel gives video a permanent address that can be found, linked and referenced, rather than living only inside a social feed that scrolls past. Video is surfaced in search results and drawn on by AI tools, so it works hardest when it sits somewhere durable." },
+};
+
+// Where this copy knowingly differs from the sheet, and on whose say-so.
+//
+// GTEXT is transcribed verbatim from SA_Digital_Audit_Questions and a test
+// proves it character for character. That guard is worth more than any single
+// correction, so a correction does not quietly break it: it is listed here
+// with the proof comment it came from, and the test accepts exactly these and
+// nothing else.
+//
+// These are headline capitalisation, not meaning. The sheet remains the
+// authority and both cells were edited there to match, so a re-transcription
+// no longer puts "May help" back:
+//
+//   5 Dec 2026  SA_Digital_Audit_Questions.xlsx           F9, F26 on both tabs
+//   7 Dec 2026  SA_Digital_Audit_Questions_6-24-26.xlsx   F9, F36 on both tabs
+//
+// The 6/24/26 workbook was written on 24 June, five months before the proof, so
+// it arrived carrying the old spelling and would have undone the correction.
+// It was patched at the zip level rather than through openpyxl, which drops the
+// drawings and threaded comments this workbook contains.
+//
+// Both entries are therefore inert: they are kept as the record of who asked
+// and why, and the test's correction path stays in place for the next one.
+const GTEXT_CORRECTIONS = {
+  "c-spd":  { was: "A New Website Update May help",
+              why: 'Workfront proof "Digital Audit - The Alpha Wealth - ' +
+                   'December 2026" v2, comment 2, Chanum Saura, 1 Dec 2026: ' +
+                   '"Capital H"' },
+  "c-cgpt": { was: "Does AI know your firm?",
+              why: 'same proof, comment 3: "Capitalize \'Your Firm\'". ' +
+                   'Title Case throughout, to match comment 4 on the page ' +
+                   'heading rather than leave one word odd' }
 };
 
 // One lookup for the report. GTEXT first, always: an approved row supersedes a
@@ -559,7 +607,7 @@ const gtextFor = id => {
 // than inventing anything; the list is empty today and the machinery stays so
 // that a check added later cannot quietly print nothing.
 const GTEXT_MISSING = [
-  // Empty: the ten that had no approved row are covered by GTEXT_DRAFT until
+  // Empty: the nine with no approved row are covered by GTEXT_DRAFT until
   // their wording lands in the sheet.
 ];
 
@@ -658,7 +706,7 @@ function keepGoingPage(d, logoPurple) {
 
   return [
     { columns: [
-        { text: 'What comes after the checklist', font: 'Display', fontSize: 21, color: RC.purple, width: '*' },
+        { text: 'What Comes After the Checklist', font: 'Display', fontSize: 21, color: RC.purple, width: '*' },
         { svg: logoPurple, width: 95, alignment: 'right' }
       ], margin: [0, 0, 0, 16] },
     rule(CONTENT),
@@ -733,9 +781,12 @@ function priorities(d, logoPurple) {
       ' work, but approved wording for them is not available yet. They are marked ' +
       'on the scorecard pages that follow.';
 
-  const heading = n === 0 ? 'No priority fixes'
-                : n === 1 ? 'Do this one thing first'
-                : `Do these ${NUM_WORD(n)} things first`;
+  // Initial Caps, per the proof: every other page heading in the report is
+  // already Title Case, and this one was sentence case.
+  const TITLE = w => w.charAt(0).toUpperCase() + w.slice(1);
+  const heading = n === 0 ? 'No Priority Fixes'
+                : n === 1 ? 'Do This One Thing First'
+                : `Do These ${TITLE(NUM_WORD(n))} Things First`;
 
   return [
     { columns: [
@@ -836,7 +887,12 @@ function priorities(d, logoPurple) {
                   : `Completing all ${NUM_WORD(n)} moves this firm from `,
                   { text: d.scores.band, bold: true }, ' into the ',
                   { text: d.projectedBand, bold: true }, ' band.' ])),
-            font: 'Body', fontSize: 9.5, color: RC.ink80, lineHeight: 1.4, margin: [0, 3, 0, 0] }
+            font: 'Body', fontSize: 9.5, color: RC.ink80, lineHeight: 1.4,
+            // Centred against the badges beside it. The band is 54pt tall and the
+            // sentence sat 4.75pt above its middle -- measured off a render, not
+            // eyeballed. pdfmake has no vertical-align in a columns block, so the
+            // offset is the alignment.
+            margin: [0, 8, 0, 0] }
         ], margin: [18, 12, 14, 12]
       }]] },
       layout: { hLineWidth: () => 0, vLineWidth: () => 0, fillColor: () => RC.blueLt },
@@ -956,12 +1012,12 @@ function scorecard(sec, logoPurple, d) {
     // failed, and without the key it reads as one.
     { columns: [
         { width: 11, ...chip('pass', 11) },
-        { width: 40, text: 'Passed', font: 'Body', fontSize: 7.4, color: RC.gray, margin: [4, 1.5, 0, 0] },
+        { width: 40, text: 'Passed', font: 'Body', fontSize: 7.4, color: RC.gray, margin: [7, 1.5, 0, 0] },
         { width: 11, ...chip('fail', 11) },
-        { width: 58, text: 'Needs work', font: 'Body', fontSize: 7.4, color: RC.gray, margin: [4, 1.5, 0, 0] },
+        { width: 58, text: 'Needs work', font: 'Body', fontSize: 7.4, color: RC.gray, margin: [7, 1.5, 0, 0] },
         ...(sec.groups.some(g => g.items.some(k => k.state === 'unknown')) ? [
           { width: 11, ...chip('unknown', 11) },
-          { width: 68, text: 'Not measured', font: 'Body', fontSize: 7.4, color: RC.gray, margin: [4, 1.5, 0, 0] }
+          { width: 68, text: 'Not measured', font: 'Body', fontSize: 7.4, color: RC.gray, margin: [7, 1.5, 0, 0] }
         ] : []),
         { width: '*', text: sec.legend || '', font: 'Body', fontSize: 7.4, color: RC.grayMid, margin: [0, 1.5, 0, 0] }
       ], columnGap: 0, margin: [0, 14, 0, 0] },
@@ -1029,7 +1085,7 @@ function buildReportDoc(d, assets) {
 
 
 
-return { RC, DISCLOSURE, GTEXT, GTEXT_DRAFT, GTEXT_MISSING, gtextFor,
+return { RC, DISCLOSURE, GTEXT, GTEXT_DRAFT, GTEXT_MISSING, GTEXT_CORRECTIONS, gtextFor,
          TOP_N, TOP_N_WORD, NUM_WORD, MARK, CTA_LINK, ROADMAP_LINK,
          PAGE_W, COVER_W, COVER_X, COVER_Y, COVER_ASPECT, COVER_LOGO_W,
          SUMMARY_MAX, SUMMARY_SIZE, SUMMARY_W, fitSummary,
