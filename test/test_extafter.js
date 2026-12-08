@@ -67,6 +67,11 @@ const reading = extra => JSON.stringify(Object.assign({
     ck('c-faq');
     AD.coverSummary='Your digital presence is strong, scoring 96 out of 100.';
     document.getElementById('ack-judgment').checked = true;
+    // A reading is a required step now, so "already signed off" means one had
+    // been applied. The point of this section is what a LATER reading does to
+    // that sign-off, not what the first one does.
+    AD.extReading = { at: new Date().toISOString(),
+                      url: 'https://www.archstonefinancial.net/' };
     renderApproval();
     const beforeBlockers = approvalState().blockers.length;
     const beforeDl = document.getElementById('dlBtn').disabled;

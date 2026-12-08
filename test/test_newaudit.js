@@ -34,6 +34,8 @@ const RUN = () => {
   document.getElementById('ai-vis-status').textContent='done';
   document.getElementById('cover-summary').textContent='A summary of the last firm.';
   document.getElementById('ack-judgment').checked=true;
+  // Required now, and part of what makes this fixture a signed-off audit.
+  AD.extReading={ at:new Date().toISOString(), url:'https://www.archstonefinancial.net/' };
   renderApproval();
   // renderApproval writes this one, and it is required because c-ga is left
   // unticked above while UNK holds a reason for it. Without it the fixture is

@@ -667,11 +667,14 @@ input.masked{-webkit-text-security:disc;text-security:disc}
            and paste. Under Client info it looked like something required
            before starting, which is the one thing it is not. -->
       <div class="card">
-        <div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>Page reading from the browser extension</div>
+        <div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>Page reading from the browser extension
+          <span class="badge" style="background:var(--abg);color:var(--amber);margin-left:2px">Required</span></div>
         <div style="font-size:12px;color:var(--text2);line-height:1.55;margin-bottom:10px">
-          For sites that refuse the server. Open the client's site, click the GrowthLine Audit
-          Reader, <b>Copy for the audit</b>, and paste below. It reads the page your browser
-          already loaded, so it sees what a blocked fetch never will.
+          Open the client's site, click the GrowthLine Audit Reader, <b>Copy for the audit</b>,
+          and paste below. It reads the page your browser already loaded, so it sees what a
+          blocked fetch never will. <b>Finish and Download stays locked until a reading for
+          this site has been applied</b> — nine checks are a judgement until the page itself
+          has been read.
         </div>
         <textarea id="extPaste" rows="2" placeholder="Paste the reading here"
                   style="width:100%;font-family:'DM Mono',monospace;font-size:11px;padding:8px;border:1px solid var(--line);border-radius:6px"></textarea>
@@ -1030,7 +1033,7 @@ input.masked{-webkit-text-security:disc;text-security:disc}
 // different vintages. Both carry the same stamp and the app compares them,
 // because "did you upload both files?" is not something anyone should have
 // to remember -- and a half-upload looks exactly like a fix that did not work.
-const BUILD = '2026-12-08.3';
+const BUILD = '2026-12-08.4';
 const DEFAULT_PROXY = 'https://jimmy-digital-audit.onrender.com';
 let AD = {}; // audit data store
 
@@ -1783,6 +1786,12 @@ function applyExtension() {
   // theirs -- it is shown, never scored.
   const gbp = (d.gbpLinks || []).length
     ? '  ·  ' + d.gbpLinks.length + ' Google listing link(s) on the page' : '';
+  // The reading is a required step now, so record that one was applied and
+  // which page it came from. The host matters: a reading still in the
+  // clipboard from the previous client's tab would otherwise satisfy the gate
+  // while answering nine checks about someone else's website, which is the
+  // exact mistake making this required is meant to prevent.
+  AD.extReading = { at: new Date().toISOString(), url: d.url || null };
   recalc();
   if (typeof renderApproval === 'function') renderApproval();
   msg.style.color = 'var(--green)';
@@ -4608,6 +4617,23 @@ function assembleReport() {
 // is Claude's judgment rather than a measurement, and a check that could not
 // be measured at all. Both have to be looked at by a person before the file
 // exists.
+// Bare host, for comparing a reading against the site being audited.
+function hostOf(u) {
+  try {
+    return new URL(/^https?:/i.test(u) ? u : 'https://' + u)
+      .hostname.replace(/^www\./i, '').toLowerCase();
+  } catch (e) { return ''; }
+}
+// Whether the applied reading is of THIS site. A host we cannot parse on
+// either side does not block -- refusing to let someone finish because a URL
+// was typed oddly would be worse than the risk it guards.
+function extReadingOk() {
+  if (!AD.extReading) return false;
+  const want = hostOf(getVal('clientURL') || AD.url || '');
+  const got  = hostOf(AD.extReading.url || '');
+  return !want || !got || want === got;
+}
+
 function approvalState() {
   recalc();
   const modelled = CHECKS.filter(c => c.type === 'modelled');
@@ -4621,6 +4647,14 @@ function approvalState() {
       !getVal('clientURL')  && 'a website URL',
       !getVal('preparer')   && 'who prepared it',
       !AD.coverSummary      && 'the cover summary',
+      // Nine checks are a judgement until the page itself is read, and on a
+      // site that refuses the server they are a judgement made with nothing in
+      // front of them. The reading turns them into measurements, so a report
+      // produced without one is the weakest kind this tool can emit.
+      !AD.extReading && 'a page reading from the browser extension',
+      (AD.extReading && !extReadingOk()) &&
+        ('a page reading for this site — the one applied was from ' +
+         hostOf(AD.extReading.url || '')),
       // Written against answers that have since changed. Downloading now would
       // give a page 1 narrative that disagrees with page 2's list.
       (AD.coverSummary && AD.coverSummaryStale) &&
