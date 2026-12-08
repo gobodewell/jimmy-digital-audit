@@ -64,6 +64,24 @@ const check=(l,c,d)=>{console.log((c?'  PASS  ':'  FAIL  ')+l+(d?'   → '+d:'')
   console.log('\nE. page health');
   check('zero page errors', errs.length===0, errs.join(' | ')||'none');
   await b.close();
+
+  // The two stamps must agree, because nothing else makes them.
+  //
+  // index.html and server.js each carry their own BUILD, and the banner above
+  // compares them. Bumping one and not the other does not produce a quiet
+  // inconsistency -- it produces a loud and WRONG warning on a correctly
+  // deployed pair, which is worse. Between 5 and 8 December the proxy stamp
+  // sat at 2026-12-05.1 while the page moved on twice, and the banner was read
+  // as evidence that Render was serving stale code. It was not. It cost a day
+  // and sent the search to the wrong repository.
+  console.log('\nF. the page and the proxy are stamped the same');
+  const fsb = require('fs'), pb = require('path');
+  const pick = f => (fsb.readFileSync(pb.join(__dirname, '..', f), 'utf8')
+                        .match(/^const BUILD = '([^']*)';/m) || [])[1];
+  const pageB = pick('index.html'), proxyB = pick('server.js');
+  check('index.html carries a build', !!pageB, pageB || 'none');
+  check('server.js carries a build', !!proxyB, proxyB || 'none');
+  check('and they are the same build', pageB === proxyB, pageB + ' vs ' + proxyB);
   console.log(failures?`\n${failures} FAILURE(S)`:'\nall checks passed');
   process.exit(failures?1:0);
 })();
