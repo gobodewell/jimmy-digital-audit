@@ -56,7 +56,13 @@ const JOBS = [
   }));
   check('it has a nav entry', nav.inNav);
   check('and a page of its own', nav.page);
-  check('sitting between the audit and history', nav.order.join('>')==='action>audit>queue>history>settings',
+  // Queue's position RELATIVE to its neighbours, not the whole nav spelled out.
+  // Pinning the entire list made this fail the moment an unrelated entry was
+  // added below Settings -- a true assertion about the wrong thing, which costs
+  // a debugging detour and teaches people to edit tests rather than read them.
+  const at = n => nav.order.indexOf(n);
+  check('sitting between the audit and history',
+        at('queue') > at('audit') && at('queue') < at('history'),
         nav.order.join(' > '));
 
   console.log('\nB. it shows what is waiting, running and failed');

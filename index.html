@@ -56,7 +56,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);fon
 /* Sidebar */
 .sb{background:var(--surface);border-right:1px solid var(--border);padding:18px 0;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto;box-shadow:1px 0 4px rgba(0,0,0,.05)}
 .logo{padding:0 16px 16px;border-bottom:1px solid var(--border);margin-bottom:10px}
-.logo-t{display:inline-block;font-size:14px;font-weight:600;color:#fff;background:var(--purple);padding:4px 10px;border-radius:var(--rs)}
+.logo-t{font-size:14px;font-weight:600;color:var(--text)}
 .logo-s{font-size:11px;color:var(--text3);margin-top:1px}
 .ng{padding:0 8px;margin-bottom:4px}
 .nl{font-size:10px;font-weight:600;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;display:block}
@@ -250,7 +250,7 @@ input.masked{-webkit-text-security:disc;text-security:disc}
 <!-- Sidebar -->
 <aside class="sb">
   <div class="logo">
-    <div class="logo-t">GrowthLine Audit</div>
+    <div class="logo-t">GrowthLine</div>
     <div class="logo-s">Digital Audit</div>
   </div>
   <div class="ng">
@@ -275,6 +275,9 @@ input.masked{-webkit-text-security:disc;text-security:disc}
     <button class="nb" data-page="settings" onclick="showPage('settings')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>Settings
     </button>
+    <button class="nb" data-page="actionitems" onclick="showPage('actionitems')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Action Items
+    </button>
   </div>
   <div class="sb-foot">Internal use only</div>
 </aside>
@@ -294,7 +297,6 @@ input.masked{-webkit-text-security:disc;text-security:disc}
       <button class="tab" onclick="st('website')">Website</button>
       <button class="tab" onclick="st('social')">Social</button>
       <button class="tab" onclick="st('export')">Export</button>
-      <button class="tab" onclick="st('copy')">Copy</button>
     </div>
   </div>
   <div class="pb">
@@ -644,42 +646,6 @@ input.masked{-webkit-text-security:disc;text-security:disc}
     </div>
 
     <!-- EXPORT TAB -->
-    <!-- The approved copy library.
-         Page 2 of every report is wording approved in SA_Digital_Audit_Questions,
-         and until now the only way to read it was to open the workbook. This is
-         the same copy, per check, searchable and exportable, with the two things
-         the workbook knows and the report does not: which row it came from and
-         whether it fits its character limit. -->
-    <div class="tp" id="tp-copy">
-      <div class="card">
-        <div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>Approved recommendation copy</div>
-        <div id="copy-note" style="font-size:12px;color:var(--text2);line-height:1.55;margin-bottom:12px">Loading&hellip;</div>
-        <div id="copy-views" style="display:flex;gap:6px;margin-bottom:10px">
-          <button class="btn btn-primary" type="button" data-view="sheet"
-                  onclick="setCopyView('sheet')">Spreadsheet</button>
-          <button class="btn btn-ghost" type="button" data-view="checks"
-                  onclick="setCopyView('checks')">By audit check</button>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
-          <input type="text" id="copy-find" placeholder="Filter by check, question or wording"
-                 oninput="renderCopy()" autocomplete="off"
-                 style="flex:1;min-width:220px;font-size:12px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--rs)"/>
-          <label style="font-size:12px;color:var(--text2);display:inline-flex;align-items:center;gap:6px;white-space:nowrap">
-            <input type="checkbox" id="copy-gaps" onchange="renderCopy()"/> Rows with no copy
-          </label>
-          <button class="btn btn-ghost" type="button" onclick="exportCopyCsv()">Export CSV</button>
-          <button class="btn btn-ghost" type="button" onclick="loadCopy(true)">Reload</button>
-          <button class="btn btn-ghost" type="button" onclick="syncCopy(this)">Sync from sheet</button>
-        </div>
-        <div class="cpw">
-          <table class="cpt">
-            <thead id="copy-head"></thead>
-            <tbody id="copy-body"></tbody>
-          </table>
-        </div>
-        <div id="copy-foot" style="font-size:11.5px;color:var(--text3);margin-top:10px;line-height:1.6"></div>
-      </div>
-    </div>
     <div class="tp" id="tp-export">
       <div class="sr">
         <div class="sc"><div class="sc-ch">Overall</div><div class="sc-g" id="sg-o">—</div><div class="sc-b" id="sb-o"></div><div class="sc-r" id="sr-o"></div><div class="sc-r" id="sd-o" style="font-weight:600"></div></div>
@@ -943,6 +909,52 @@ input.masked{-webkit-text-security:disc;text-security:disc}
   </div>
 </div>
 
+<!-- ═══ ACTION ITEMS PAGE ═══════════════════════════════════════════════════ -->
+<!-- The approved copy library.
+     Page 2 of every report is wording approved in SA_Digital_Audit_Questions,
+     and until now the only way to read it was to open the workbook. This is
+     the same copy, per check, searchable and exportable, with the two things
+     the workbook knows and the report does not: which row it came from and
+     whether it fits its character limit.
+
+     A page in its own right, not a tab on the audit. It is not about the audit
+     in front of you -- it is the same 40 rows whatever client is on screen -- so
+     it sat oddly beside Visibility, Website and Social, which are all readings
+     of one firm. -->
+<div class="page" id="page-actionitems">
+  <div class="ph" style="padding-bottom:18px"><div class="ph-t">Action Items</div><div class="ph-s">Approved Action Titles and Action Items for all 40 checks</div></div>
+  <div class="pb">
+    <div class="card">
+      <div class="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>Approved recommendation copy</div>
+      <div id="copy-note" style="font-size:12px;color:var(--text2);line-height:1.55;margin-bottom:12px">Loading&hellip;</div>
+      <div id="copy-views" style="display:flex;gap:6px;margin-bottom:10px">
+        <button class="btn btn-primary" type="button" data-view="sheet"
+                onclick="setCopyView('sheet')">Spreadsheet</button>
+        <button class="btn btn-ghost" type="button" data-view="checks"
+                onclick="setCopyView('checks')">By audit check</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+        <input type="text" id="copy-find" placeholder="Filter by check, question or wording"
+               oninput="renderCopy()" autocomplete="off"
+               style="flex:1;min-width:220px;font-size:12px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--rs)"/>
+        <label style="font-size:12px;color:var(--text2);display:inline-flex;align-items:center;gap:6px;white-space:nowrap">
+          <input type="checkbox" id="copy-gaps" onchange="renderCopy()"/> Rows with no copy
+        </label>
+        <button class="btn btn-ghost" type="button" onclick="exportCopyCsv()">Export CSV</button>
+        <button class="btn btn-ghost" type="button" onclick="loadCopy(true)">Reload</button>
+        <button class="btn btn-ghost" type="button" onclick="syncCopy(this)">Sync from sheet</button>
+      </div>
+      <div class="cpw">
+        <table class="cpt">
+          <thead id="copy-head"></thead>
+          <tbody id="copy-body"></tbody>
+        </table>
+      </div>
+      <div id="copy-foot" style="font-size:11.5px;color:var(--text3);margin-top:10px;line-height:1.6"></div>
+    </div>
+  </div>
+</div>
+
 </main>
 </div>
 <div id="toast"></div>
@@ -1024,7 +1036,7 @@ input.masked{-webkit-text-security:disc;text-security:disc}
 // different vintages. Both carry the same stamp and the app compares them,
 // because "did you upload both files?" is not something anyone should have
 // to remember -- and a half-upload looks exactly like a fix that did not work.
-const BUILD = '2026-12-08.1';
+const BUILD = '2026-12-08.2';
 const DEFAULT_PROXY = 'https://jimmy-digital-audit.onrender.com';
 let AD = {}; // audit data store
 
@@ -1226,6 +1238,7 @@ function showPage(n) {
   if (n==='queue') queueWatch();
   else if (Q_POLL) { clearInterval(Q_POLL); Q_POLL = null; }
   if (n==='settings') testHistory();
+  if (n==='actionitems') loadCopy();
 }
 
 // Is there audit work on screen worth protecting? A URL typed in, or any
@@ -1259,11 +1272,10 @@ function navCurrent() {
 }
 
 function st(n) {
-  const order = ['setup','aireview','visibility','website','social','export','copy'];
+  const order = ['setup','aireview','visibility','website','social','export'];
   document.querySelectorAll('.tab').forEach((b,i) => b.classList.toggle('active', order[i]===n));
   document.querySelectorAll('.tp').forEach(p => p.classList.toggle('active', p.id==='tp-'+n));
   if (n==='export') buildOut();
-  if (n==='copy') loadCopy();
 }
 
 // ── Settings ──────────────────────────────────────────────────────────────────

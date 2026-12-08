@@ -1,4 +1,4 @@
-// The Copy tab: the spreadsheet, and the copy each audit check prints.
+// The Action Items page: the spreadsheet, and the copy each audit check prints.
 //
 // Two views, because they are different things and conflating them lost data
 // once already. audit_copy is the app's 40 CHECKS with copy attached -- a
@@ -7,8 +7,14 @@
 // columns. Section C is that bug, written down.
 //
 // The other sharp edge is st(), which pairs tab BUTTONS with panel names BY
-// INDEX, so a button added in one place and not the other silently shows the
-// wrong panel for every tab after it. Checked first, for every tab.
+// INDEX, so a button added or removed in one place and not the other silently
+// shows the wrong panel for every tab after it. Checked first, for every tab.
+//
+// This lived as a seventh tab on the audit page until it moved to the left nav.
+// It is not about the audit in front of you -- it is the same 40 rows whatever
+// client is on screen -- so it sat oddly beside Visibility, Website and Social.
+// The nav is keyed off data-page rather than position, which is why adding to
+// it is safe where adding a tab was not.
 const path=require('path'), fs=require('fs'), os=require('os');
 let failures=0;
 const check=(l,c,d)=>{console.log((c?'  PASS  ':'  FAIL  ')+l+(d?'   → '+d:'')); if(!c) failures++;};
@@ -78,19 +84,31 @@ const parseCsv = t => {
   check('and every button sits at its own index', tabs.order.every((n,i)=>tabs.btns[i]===n),
         tabs.btns.join(',')+'  vs  '+tabs.order.join(','));
   check('every entry has a panel', tabs.panels.every(Boolean));
+  // It must NOT be a tab any more; two ways in would be two things to keep working.
+  check('copy is no longer one of the tabs', !tabs.order.includes('copy'), tabs.order.join(','));
+  const nav=await page.evaluate(()=>[...document.querySelectorAll('.nb')]
+    .map(b=>({page:b.dataset.page, label:b.textContent.trim().split('\n')[0].trim()})));
+  const ai=nav.find(n=>n.page==='actionitems');
+  check('it is a left-nav page instead', !!ai, nav.map(n=>n.page||'-').join(','));
+  check('labelled "Action Items"', ai && /Action Items/.test(ai.label), ai&&ai.label);
+  // Below Settings, where it was asked to go.
+  const idx=nav.findIndex(n=>n.page==='actionitems'), sx=nav.findIndex(n=>n.page==='settings');
+  check('and sits below Settings', sx>=0 && idx===sx+1, 'settings@'+sx+' actionitems@'+idx);
 
   console.log('\nB. it opens on the spreadsheet');
-  await page.click('button.tab:has-text("Copy")');
+  await page.click('.nb[data-page="actionitems"]');
   await page.waitForFunction(()=>document.querySelectorAll('#copy-body tr').length>5,null,{timeout:60000});
   const open=await page.evaluate(()=>({
-    active:[...document.querySelectorAll('.tp.active')].map(e=>e.id),
+    active:[...document.querySelectorAll('.page.active')].map(e=>e.id),
+    heading:(document.querySelector('#page-actionitems .ph-t')||{}).textContent,
     view:[...document.querySelectorAll('#copy-views .btn')]
       .find(b=>b.classList.contains('btn-primary'))?.dataset.view,
     rows:document.querySelectorAll('#copy-body tr').length,
     cols:document.querySelectorAll('#copy-head th').length
   }));
-  check('exactly one panel is open, the copy one',
-        open.active.length===1 && open.active[0]==='tp-copy', open.active.join(','));
+  check('exactly one page is open, the Action Items one',
+        open.active.length===1 && open.active[0]==='page-actionitems', open.active.join(','));
+  check('headed "Action Items"', open.heading==='Action Items', open.heading);
   check('the spreadsheet view is the default', open.view==='sheet', open.view);
   check('all 40 sheet rows are listed', open.rows===40, String(open.rows));
   check('with the sheet\'s own columns', open.cols===8, String(open.cols));
@@ -178,7 +196,7 @@ const parseCsv = t => {
   await ctx2.route(/\/(sheet|copy)(\?|$|\/)/, r=>r.abort());
   const p2=await ctx2.newPage();
   await p2.goto('file://'+path.join(ROOT,'index.html'));
-  await p2.click('button.tab:has-text("Copy")');
+  await p2.click('.nb[data-page="actionitems"]');
   await p2.waitForFunction(()=>document.querySelectorAll('#copy-body tr').length>5,null,{timeout:60000});
   const off=await p2.evaluate(()=>({
     rows:document.querySelectorAll('#copy-body tr').length,
