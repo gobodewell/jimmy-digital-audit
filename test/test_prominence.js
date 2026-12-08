@@ -40,8 +40,14 @@ const check = (l, c, d) => {
     const walk = n => {
       if (Array.isArray(n)) return n.forEach(walk);
       if (!n || typeof n !== 'object') return;
+      // Identified by SHAPE, not by the chip column's number. It was pinned to
+      // `widths[0] === 12`, and when the chip column was widened to match what
+      // pdfmake actually draws, this quietly matched nothing and reported that
+      // the report contained no failing rows at all -- a true statement about
+      // an empty list, which is the most expensive kind of false alarm.
       if (n.table && n.layout && typeof n.layout.fillColor === 'function'
-          && n.table.widths && n.table.widths.length === 3 && n.table.widths[0] === 12) {
+          && n.table.widths && n.table.widths.length === 3
+          && n.table.widths[1] === '*' && n.table.widths[2] === 18) {
         n.table.body.forEach((_, i) => rows.push({
           fill: n.layout.fillColor(i, n) || null,
           edge: n.layout.vLineColor ? n.layout.vLineColor(0, n, i) : null

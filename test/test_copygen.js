@@ -60,7 +60,7 @@ const PINNED={"c-gbp-f":12,"c-gbp-d":8,"c-gbp-r":8,"c-gbp-v":6,"c-gbp-l":3,"c-gb
   // What must hold is narrower: only the copy library may touch it, and the
   // function that computes scores must not know it exists.
   const html=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
-  const at=html.indexOf('── The approved copy library');
+  const at=html.indexOf('── Action Items: the approved copy library');
   const hits=[...html.matchAll(/sheet_allocated_points/g)].map(m=>m.index);
   check('the copy library is where it lives', at>0 && hits.length>0,
         at>0?hits.length+' reference(s)':'marker not found');

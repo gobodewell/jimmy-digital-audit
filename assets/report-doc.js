@@ -110,14 +110,22 @@ const MARK = {
 
 // A mark in its coloured chip. Kept as one helper so the checklist and the
 // legend can never drift apart.
+// pdfmake draws a table at its cell width PLUS the layout padding, so a chip
+// asked for at `size` occupies size + 2*CHIP_PAD on the page. Declaring the
+// column as `size` does not clip it -- it just means the next thing along
+// starts underneath it. Both call sites got this wrong in the same way, and
+// the labels were kept legible only by a hand-tuned left margin absorbing the
+// overflow. chipW states what is actually drawn, so a column can be declared
+// honestly and the gap beside it is a real gap.
+const CHIP_PAD = 2;
+const chipW = size => size + CHIP_PAD * 2;
+
 const chip = (state, size) => ({
   table: { widths: [size], body: [[{ svg: MARK[state], width: size - 4,
     alignment: 'center', margin: [0, 2, 0, 2] }]] },
   layout: {
     hLineWidth: () => 0, vLineWidth: () => 0,
-    // pdfmake's default cell padding is 4pt a side: left in, the chip is 8pt
-    // wider than its column and the text beside it prints on top.
-    paddingLeft: () => 2, paddingRight: () => 2,
+    paddingLeft: () => CHIP_PAD, paddingRight: () => CHIP_PAD,
     paddingTop: () => 0, paddingBottom: () => 0,
     fillColor: () => state === 'pass' ? RC.green : state === 'fail' ? RC.magenta : RC.gold
   }
@@ -960,7 +968,7 @@ function scorecard(sec, logoPurple, d) {
     { text: g.name.toUpperCase(), font: 'Body', bold: true, fontSize: 7, color: RC.grayMid,
       characterSpacing: .9, margin: [0, 0, 0, 5] },
     { canvas: [{ type: 'rect', x: 0, y: 0, w: 232, h: 1.6, color: RC.purple }], margin: [0, 0, 0, 4] },
-    { table: { widths: [12, '*', 18], body: g.items.map(item) },
+    { table: { widths: [chipW(12), '*', 18], body: g.items.map(item) },
       layout: { hLineWidth: (i, node) => i === 0 ? 0 : 0.5,
                 // A 2pt edge down the left of a flagged row, drawn as the
                 // table's own left border so it lines up with the fill.
@@ -1011,13 +1019,13 @@ function scorecard(sec, logoPurple, d) {
     // legend entry: the whole point of that mark is that the check was not
     // failed, and without the key it reads as one.
     { columns: [
-        { width: 11, ...chip('pass', 11) },
-        { width: 40, text: 'Passed', font: 'Body', fontSize: 7.4, color: RC.gray, margin: [7, 1.5, 0, 0] },
-        { width: 11, ...chip('fail', 11) },
-        { width: 58, text: 'Needs work', font: 'Body', fontSize: 7.4, color: RC.gray, margin: [7, 1.5, 0, 0] },
+        { width: chipW(11), ...chip('pass', 11) },
+        { width: 40, text: 'Passed', font: 'Body', fontSize: 7.4, color: RC.gray, margin: [6, 1.5, 0, 0] },
+        { width: chipW(11), ...chip('fail', 11) },
+        { width: 58, text: 'Needs work', font: 'Body', fontSize: 7.4, color: RC.gray, margin: [6, 1.5, 0, 0] },
         ...(sec.groups.some(g => g.items.some(k => k.state === 'unknown')) ? [
-          { width: 11, ...chip('unknown', 11) },
-          { width: 68, text: 'Not measured', font: 'Body', fontSize: 7.4, color: RC.gray, margin: [7, 1.5, 0, 0] }
+          { width: chipW(11), ...chip('unknown', 11) },
+          { width: 68, text: 'Not measured', font: 'Body', fontSize: 7.4, color: RC.gray, margin: [6, 1.5, 0, 0] }
         ] : []),
         { width: '*', text: sec.legend || '', font: 'Body', fontSize: 7.4, color: RC.grayMid, margin: [0, 1.5, 0, 0] }
       ], columnGap: 0, margin: [0, 14, 0, 0] },
@@ -1085,7 +1093,7 @@ function buildReportDoc(d, assets) {
 
 
 
-return { RC, DISCLOSURE, GTEXT, GTEXT_DRAFT, GTEXT_MISSING, GTEXT_CORRECTIONS, gtextFor,
+return { RC, DISCLOSURE, CHIP_PAD, chipW, GTEXT, GTEXT_DRAFT, GTEXT_MISSING, GTEXT_CORRECTIONS, gtextFor,
          TOP_N, TOP_N_WORD, NUM_WORD, MARK, CTA_LINK, ROADMAP_LINK,
          PAGE_W, COVER_W, COVER_X, COVER_Y, COVER_ASPECT, COVER_LOGO_W,
          SUMMARY_MAX, SUMMARY_SIZE, SUMMARY_W, fitSummary,

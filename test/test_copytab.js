@@ -101,17 +101,21 @@ const parseCsv = t => {
   const open=await page.evaluate(()=>({
     active:[...document.querySelectorAll('.page.active')].map(e=>e.id),
     heading:(document.querySelector('#page-actionitems .ph-t')||{}).textContent,
-    view:[...document.querySelectorAll('#copy-views .btn')]
-      .find(b=>b.classList.contains('btn-primary'))?.dataset.view,
+    toggleGone:!document.getElementById('copy-views'),
     rows:document.querySelectorAll('#copy-body tr').length,
-    cols:document.querySelectorAll('#copy-head th').length
+    cols:document.querySelectorAll('#copy-head th').length,
+    merged:MERGED?MERGED.length:null
   }));
   check('exactly one page is open, the Action Items one',
         open.active.length===1 && open.active[0]==='page-actionitems', open.active.join(','));
   check('headed "Action Items"', open.heading==='Action Items', open.heading);
-  check('the spreadsheet view is the default', open.view==='sheet', open.view);
-  check('all 40 sheet rows are listed', open.rows===40, String(open.rows));
-  check('with the sheet\'s own columns', open.cols===8, String(open.cols));
+  // One list, not two views. 40 sheet rows + the 4 checks the sheet does not
+  // cover = 44. The two-tab version made the reader work out what "by audit
+  // check" meant before they could trust either number, and each view hid the
+  // other's gaps.
+  check('one merged list of 44', open.rows===44, String(open.rows));
+  check('and no view toggle', open.toggleGone, open.toggleGone?'':'#copy-views still present');
+  check('seven columns', open.cols===7, String(open.cols));
 
   console.log('\nC. the rows that drive no audit check are here — this is the bug');
   // audit_copy is keyed by check, so these four could never appear in it.
@@ -122,26 +126,34 @@ const parseCsv = t => {
     const byRow={};
     for (const tr of document.querySelectorAll('#copy-body tr')) {
       const c=[...tr.children].map(x=>x.textContent.trim());
-      if (c.length>2) byRow[c[0]]={ question:c[2], title:c[3], pts:c[5], check:c[7] };
+      if (c.length>2) byRow[(c[0].match(/row (\d+)/)||[])[1]]=
+        { check:c[0].replace(/row \d+/,'').trim(), question:c[1], title:c[2],
+          items:c[3], source:c[4], pts:c[5] };
     }
     return { byRow, none:document.querySelectorAll('#copy-body .cpsrc.none').length };
   });
   const row=n=>gaps.byRow[String(n)]||{};
   check('row 13, which carries approved copy nothing prints',
-        row(13).question==='Pass the business listing review?', row(13).question);
+        /Pass the business listing review/.test(row(13).question||''), row(13).question);
   check('and its approved title is shown', /Business Listing Tools/.test(row(13).title||''), row(13).title);
-  check('row 14, a Semrush threshold', row(14).question==='Total Keywords above 50', row(14).question);
-  check('row 15, the other one', row(15).question==='Monthly Organic Traffic above 75', row(15).question);
-  check('row 27, the bare "Linkedin"', row(27).question==='Linkedin', row(27).question);
-  check('all four say they drive no check',
-        [13,14,15,27].every(n=>row(n).check==='none'),
+  check('row 14, a Semrush threshold', /Total Keywords above 50/.test(row(14).question||''), row(14).question);
+  check('row 15, the other one', /Monthly Organic Traffic above 75/.test(row(15).question||''), row(15).question);
+  check('row 27, the bare "Linkedin"', /^Linkedin/.test(row(27).question||''), row(27).question);
+  // An em dash in the Check column is how a row says it drives nothing.
+  check('all four show no audit check', [13,14,15,27].every(n=>row(n).check==='—'),
         [13,14,15,27].map(n=>n+':'+row(n).check).join(' '));
-  check('and nothing else does', gaps.none===4, String(gaps.none));
-  // The columns that exist only in the sheet.
-  const cols=await page.evaluate(()=>{
-    const t=document.getElementById('copy-body').textContent;
-    return { weight:/weight Default/.test(t), pts:/\b20\b/.test(t) }; });
-  check('the weight column, which no audit check has', cols.weight);
+  // And the four checks the sheet does not cover are here too -- the thing
+  // neither single view could show.
+  const noRow=await page.evaluate(()=>MERGED.filter(r=>!r.sheet_row).map(r=>r.check_id));
+  check('plus the four checks with no sheet row', noRow.length===4, noRow.join(', '));
+  check('every check appears exactly once', await page.evaluate(()=>{
+    const ids=MERGED.map(r=>r.check_id).filter(Boolean);
+    return ids.length===40 && new Set(ids).size===40; }));
+  // weight and differential belong to the spreadsheet and to nothing in the
+  // app. Not worth a column on screen, but they must survive into the export,
+  // which E checks.
+  check('the merged rows still carry the sheet-only columns',
+        await page.evaluate(()=>MERGED.some(r=>r.weight) && MERGED.some(r=>r.differential!=null)));
 
   console.log('\nD. filtering, in the view you are looking at');
   await page.fill('#copy-find','linkedin');
@@ -152,16 +164,21 @@ const parseCsv = t => {
         /Nothing matches/.test(await page.evaluate(()=>document.getElementById('copy-body').textContent)));
   await page.fill('#copy-find','');
   await page.check('#copy-gaps');
-  const g=await page.evaluate(()=>document.querySelectorAll('#copy-body tr').length);
-  check('"rows with no copy" shows the eight scoring rows', g===8, String(g));
+  const g=await page.evaluate(()=>({
+    rows:document.querySelectorAll('#copy-body tr').length,
+    approved:document.querySelectorAll('#copy-body .cpsrc.sheet').length }));
+  // "Not yet approved" is everything the spreadsheet has not signed off: the 9
+  // printing in-house draft copy and the 3 with nothing written at all.
+  check('"not yet approved" shows the 9 drafts and 3 blanks', g.rows===12, String(g.rows));
+  check('and excludes everything already approved', g.approved===0, String(g.approved));
   await page.uncheck('#copy-gaps');
 
-  console.log('\nE. the export carries the sheet, with the sheet\'s columns');
+  console.log('\nE. the export carries the whole merged list');
   const csv1=await readCsv(page,'button:has-text("Export CSV")');
-  check('named for the workbook', /SA Digital Audit Questions \d{4}-\d{2}-\d{2}\.csv/.test(csv1.name), csv1.name);
+  check('named for the page and the day', /GrowthLine action items \d{4}-\d{2}-\d{2}\.csv/.test(csv1.name), csv1.name);
   check('a UTF-8 BOM, so Excel reads the curly quotes', csv1.raw.charCodeAt(0)===0xFEFF);
   const recs1=parseCsv(csv1.raw.slice(1));
-  check('40 rows plus a header', recs1.length===41, String(recs1.length));
+  check('44 rows plus a header', recs1.length===45, String(recs1.length));
   const w1=recs1[0].length;
   check('every row has the header\'s field count', recs1.every(r=>r.length===w1),
         w1+' columns');
@@ -171,22 +188,18 @@ const parseCsv = t => {
         /reference only/i.test(recs1[0].join(',')));
   check('row 13 is in the export', recs1.some(r=>/Pass the business listing review/.test(r.join(''))));
 
-  console.log('\nF. the by-check view is still there, and still a projection');
-  await page.click('button[data-view="checks"]');
-  await page.waitForFunction(()=>document.querySelectorAll('#copy-head th').length===6,null,{timeout:30000});
-  const v2=await page.evaluate(()=>({
-    rows:document.querySelectorAll('#copy-body tr').length,
-    sheet:document.querySelectorAll('#copy-body .cpsrc.sheet').length,
-    draft:document.querySelectorAll('#copy-body .cpsrc.draft').length,
-    row13:/Pass the business listing review/.test(document.getElementById('copy-body').textContent)
+  console.log('\nF. both sides of the join survive the merge');
+  // The thing neither single view could show: a sheet row with approved copy
+  // that no check prints, and a check printing copy the sheet does not carry.
+  const both=await page.evaluate(()=>({
+    orphanRowWithCopy: MERGED.some(r=>!r.check_id && r.action_items),
+    checkWithNoRow:    MERGED.some(r=>r.check_id && !r.sheet_row && r.action_items),
+    sources: ['sheet','draft','none'].map(k=>MERGED.filter(r=>r.source===k).length)
   }));
-  check('40 checks', v2.rows===40, String(v2.rows));
-  check('31 approved from the sheet, 9 on draft', v2.sheet===31&&v2.draft===9, v2.sheet+' / '+v2.draft);
-  // Not a defect -- the point. It is why the spreadsheet needed its own table.
-  check('and row 13 is absent, because no check prints it', v2.row13===false);
-  const csv2=await readCsv(page,'button:has-text("Export CSV")');
-  check('its export is named and shaped differently',
-        /GrowthLine audit copy/.test(csv2.name) && parseCsv(csv2.raw.slice(1))[0].length===14, csv2.name);
+  check('a sheet row with copy that drives no check', both.orphanRowWithCopy);
+  check('a check with copy the sheet does not carry', both.checkWithNoRow);
+  check('32 approved, 9 draft, 3 with nothing', both.sources.join('/')==='32/9/3', both.sources.join('/'));
+
   check('no page errors throughout', errs.length===0, errs.join(' | ')||'none');
   await ctx.close();
 
@@ -200,15 +213,14 @@ const parseCsv = t => {
   await p2.waitForFunction(()=>document.querySelectorAll('#copy-body tr').length>5,null,{timeout:60000});
   const off=await p2.evaluate(()=>({
     rows:document.querySelectorAll('#copy-body tr').length,
-    view:[...document.querySelectorAll('#copy-views .btn')]
-      .find(b=>b.classList.contains('btn-primary'))?.dataset.view,
     note:document.getElementById('copy-note').textContent,
     sheet:document.querySelectorAll('#copy-body .cpsrc.sheet').length
   }));
-  // There is no in-page copy of the SHEET to fall back to, only the compiled
-  // copy -- so it must move to that view and say why, not sit empty.
-  check('it falls back to the by-check view', off.view==='checks', off.view);
-  check('showing all 40 checks', off.rows===40, String(off.rows));
+  // There is no in-page copy of the SPREADSHEET to fall back to -- only the
+  // copy compiled into the build, which knows the 40 checks and nothing about
+  // the workbook. So the offline list is 40, not 44: the four rows that drive
+  // no check cannot be known offline, and it says so rather than looking whole.
+  check('it shows the 40 checks it can know offline', off.rows===40, String(off.rows));
   check('from the copy compiled into the build', off.sheet===31, String(off.sheet));
   check('and it says so rather than looking current',
         /compiled into this build/.test(off.note), off.note.slice(0,80));
