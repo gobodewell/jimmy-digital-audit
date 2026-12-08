@@ -7,3 +7,25 @@ test/legend-*.pdf
 test/band.pdf
 test/cover-stress.pdf
 test/few*.pdf
+
+# Artifacts this repo's own tooling writes into the working directory. They
+# regenerate on demand and differ every run, so a stale one committed is worse
+# than none.
+#
+# These lived in Story-Amplify/dashboard -- the Pulse Analytics repo, an
+# unrelated app -- because that was the shell's working directory while the
+# audit was being built. Twelve commits there did nothing but add one of these
+# lines each. They belong here.
+#
+# Deliberately NOT copied across: a bare `HISTORY.md`, which would shadow the
+# tracked reference/HISTORY.md, and `Draft copy for the 10 missing.xlsx`, which
+# nothing in this repo produces any more.
+/Audit copy gaps.xlsx
+/Audit copy inventory.xlsx
+/growthline-recommendations.pdf
+/digital-audit*.zip
+/growthline-extension*.zip
+/report-current-growthline.pdf
+/report-prospect-skeleton.pdf
+/*-preview.png
+/queue.png
