@@ -62,6 +62,28 @@ const reading = url => JSON.stringify({
              recorded:!!AD.extReading, url:AD.extReading && AD.extReading.url };
   }, reading('https://www.archstonefinancial.net/services'));
   check('the reading is recorded', after.recorded, after.url||'nothing');
+  // The WHOLE reading, not a summary of it. AD.extReading is the payload the
+  // extension produced, and AD goes into auditState() and from there into the
+  // audits table -- so this is what a reopened audit gets back, and the only
+  // record of what the page actually said on the day. A two-field
+  // {at, url} summary passed every other check in this file while throwing
+  // all of it away.
+  const kept=await page.evaluate(()=>({
+    isPayload: !!(AD.extReading && AD.extReading.source),
+    keys: Object.keys(AD.extReading||{}).length,
+    text: !!(AD.extReading||{}).text,
+    pageText: !!AD.pageText,
+    at: !!AD.extReadingAt,
+    inState: (()=>{ const st=auditState();
+      return !!(st.AD && st.AD.extReading && st.AD.extReading.source); })()
+  }));
+  check('what is kept is the reading itself, not a summary', kept.isPayload,
+        kept.keys+' keys');
+  check('including the page text it carried', kept.text && kept.pageText);
+  check('and when it was applied', kept.at);
+  // The point of all of it: it has to survive into what gets saved.
+  check('and it is inside auditState(), which is what the audits table stores',
+        kept.inState);
   // Not "no blockers remain". Applying a reading CHANGES answers, and by
   // design that invalidates a cover summary written against the old ones and
   // clears the sign-off. Those re-open correctly and are another test's
@@ -119,7 +141,38 @@ const reading = url => JSON.stringify({
   });
   variants.forEach(v=>check('"'+v.site+'" accepts a reading of '+v.read, v.ok));
 
-  console.log('\nE. starting a new audit clears it');
+  console.log('\nE. reopening an audit shows the reading again');
+  // It was always saved; nothing ever put it back on screen, so a reopened
+  // audit showed an empty paste box and no sign a reading had been applied.
+  // Data that is present and invisible reads exactly like data that was lost.
+  const reopened=await page.evaluate(paste=>{
+    resetAudit();
+    document.getElementById('clientName').value='Archstone Financial';
+    document.getElementById('clientURL').value='https://www.archstonefinancial.net';
+    document.getElementById('extPaste').value=paste;
+    applyExtension();
+    const saved=auditState();          // what the audits table stores
+    resetAudit();                      // close it
+    const afterClose={ box:document.getElementById('extPaste').value,
+                       msg:document.getElementById('extMsg').textContent };
+    applyState(saved);                 // reopen it
+    return { afterClose,
+             box:document.getElementById('extPaste').value,
+             msg:document.getElementById('extMsg').textContent,
+             parses:(()=>{ try { return !!JSON.parse(
+               document.getElementById('extPaste').value).source; }
+               catch(e){ return false; } })() };
+  }, reading('https://www.archstonefinancial.net/services'));
+  check('closing it empties the box', reopened.afterClose.box==='', reopened.afterClose.box.slice(0,40));
+  check('and clears the applied line', reopened.afterClose.msg==='', reopened.afterClose.msg.slice(0,40));
+  check('reopening puts the reading back in the box', reopened.box.length>0,
+        reopened.box.length+' chars');
+  check('and it is the real reading, not a stub', reopened.parses);
+  check('with a line saying when and from where',
+        /Reading applied/.test(reopened.msg) && /archstonefinancial/.test(reopened.msg),
+        reopened.msg.slice(0,90));
+
+  console.log('\nF. starting a new audit clears it');
   const cleared=await page.evaluate(()=>{
     resetAudit();
     return { recorded:!!AD.extReading,

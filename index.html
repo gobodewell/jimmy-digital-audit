@@ -1033,7 +1033,7 @@ input.masked{-webkit-text-security:disc;text-security:disc}
 // different vintages. Both carry the same stamp and the app compares them,
 // because "did you upload both files?" is not something anyone should have
 // to remember -- and a half-upload looks exactly like a fix that did not work.
-const BUILD = '2026-12-08.4';
+const BUILD = '2026-12-08.5';
 const DEFAULT_PROXY = 'https://jimmy-digital-audit.onrender.com';
 let AD = {}; // audit data store
 
@@ -1786,12 +1786,13 @@ function applyExtension() {
   // theirs -- it is shown, never scored.
   const gbp = (d.gbpLinks || []).length
     ? '  ·  ' + d.gbpLinks.length + ' Google listing link(s) on the page' : '';
-  // The reading is a required step now, so record that one was applied and
-  // which page it came from. The host matters: a reading still in the
-  // clipboard from the previous client's tab would otherwise satisfy the gate
-  // while answering nine checks about someone else's website, which is the
-  // exact mistake making this required is meant to prevent.
-  AD.extReading = { at: new Date().toISOString(), url: d.url || null };
+  // When, alongside the reading itself. NOT in place of it: AD.extReading is
+  // the whole payload, set above and saved with the audit, and an earlier
+  // version of this line replaced it with a two-field summary -- silently
+  // discarding the page text, the counts and everything else the reading
+  // carried, on every audit saved after it. The gate needs nothing more than
+  // the payload already holds: `d.url` is the page that was read.
+  AD.extReadingAt = new Date().toISOString();
   recalc();
   if (typeof renderApproval === 'function') renderApproval();
   msg.style.color = 'var(--green)';
@@ -5005,8 +5006,38 @@ function applyState(st) {
   // existed have no `out` and simply restore without their panels, which is
   // what they were saved as.
   restoreOutput(st.out);
+  showExtReading();
   recalc();
   navCurrent();
+}
+
+// The reading, back on screen when an audit is reopened.
+//
+// It was always SAVED -- AD.extReading is the whole payload and AD goes into
+// auditState() -- but nothing ever put it back in the box, so reopening an
+// audit showed an empty paste field and no sign a reading had ever been
+// applied. The data was there and invisible, which reads exactly like lost.
+//
+// Rebuilt from the stored payload rather than persisting the pasted string as
+// well: the two would be the same content twice, and the reading carries the
+// full page text. The save already has a body limit it can hit.
+function showExtReading() {
+  const box = document.getElementById('extPaste');
+  const msg = document.getElementById('extMsg');
+  const d = AD.extReading;
+  if (!box) return;
+  if (!d || !d.source) { box.value = ''; if (msg) msg.textContent = ''; return; }
+  box.value = JSON.stringify(d);
+  if (!msg) return;
+  const when = AD.extReadingAt
+    ? new Date(AD.extReadingAt).toLocaleString()
+    : 'an earlier session';
+  msg.style.color = 'var(--text2)';
+  // Named so it is obvious WHICH page was read -- a reading of the wrong site
+  // is the failure this is most useful for spotting after the fact.
+  msg.textContent = 'Reading applied ' + when +
+    (d.url ? ' from ' + d.url : '') +
+    (d.text ? '  ·  ' + d.text.length.toLocaleString() + ' characters of page text' : '');
 }
 
 // The local copy. Unchanged in spirit -- last 50, this browser only -- but it
@@ -5571,6 +5602,10 @@ function resetAudit() {
   const sh = document.getElementById('save-hist'); if (sh) sh.checked = true;
 
   AD = {};
+  // Clears the paste box AND the "Reading applied ..." line together. The box
+  // is swept by the textarea loop above, the line is a div and was not --
+  // leaving a new audit claiming a reading from the previous client's site.
+  showExtReading();
   // renderApproval, not recalc: it calls recalc itself and also re-disables
   // Finish and Download, and clears the approval line. Clearing used to leave both
   // claiming a signed-off audit that no longer existed.
